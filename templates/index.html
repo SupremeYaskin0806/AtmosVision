@@ -3,193 +3,206 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AtmosVision</title>
+    <title>AtmosVision | Live Weather, Radar &amp; Hazard Routing</title>
+    <meta name="description" content="Query live city weather, precipitation radar layers, a 3D coordinate globe, and specialized meteorological assistants.">
 
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0d1117">
 
-    <!-- PWA Service Worker Registration -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
-                    .then(registration => {
-                        console.log('ServiceWorker registered perfectly for offline use.');
-                    })
-                    .catch(err => {
-                        console.log('ServiceWorker registration failed: ', err);
-                    });
+                navigator.serviceWorker.register('/sw.js').catch((err) => {
+                    console.log('ServiceWorker registration failed:', err);
+                });
             });
         }
-</script>
+    </script>
     <script src="https://unpkg.com/globe.gl"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
     <nav class="navbar">
-        <div class="logo">AtmosVision</div>
+        <a href="#home" class="logo">AtmosVision</a>
         <ul class="nav-links">
-            <li><a href="#home">Activity & Insights</a></li>
-            <li><a href="#radar">Radar & Map</a></li>
+            <li><a href="#home">Forecast</a></li>
+            <li><a href="#radar">Radar &amp; Map</a></li>
             <li><a href="#globe">3D Globe</a></li>
-            <li><a href="#services">Services</a></li>
+            <li><a href="#services">Assistants</a></li>
+            <li><a href="#disaster-mesh">SOS Mesh</a></li>
         </ul>
         <div class="nav-buttons">
-            <button class="login-btn">Login</button>
-            <button class="chat-btn">Chat with us</button>
+            <button type="button" class="login-btn" id="login-btn">Register Device</button>
+            <button type="button" class="chat-btn" id="nav-chat-btn">Weather Chat</button>
         </div>
     </nav>
 
     <section class="hero-section" id="home">
         <div class="hero-content">
-            <h1 class="quote">"Predict the Skies. Connect the Ground."</h1>
-            <p>Advanced AI weather analytics and fail-safe offline disaster mesh networks for a smarter, safer tomorrow.</p>
-            <button class="ai-btn" id="ai-modal-btn">Access AtmosVision AI</button>
-            
+            <h1 class="hero-title">Live Weather Telemetry, Radar Maps, and Hazard Routing</h1>
+            <p class="hero-subtitle">Check current city conditions, inspect live precipitation layers on a 2D map or 3D globe, and run local SOS coordinate broadcasts.</p>
+            <button type="button" class="ai-btn" id="ai-modal-btn">Open Weather Assistant</button>
+
             <div class="weather-widget">
-                <input type="text" id="city-input" placeholder="Enter state or city name...">
-                <button id="search-btn">Forecast</button>
+                <input type="text" id="city-input" placeholder="Enter city name (e.g., London, Tokyo, Hyderabad)..." aria-label="City name">
+                <button type="button" id="search-btn">Get Weather</button>
                 <div id="weather-result" class="weather-result"></div>
             </div>
         </div>
     </section>
-    
+
     <section class="radar-section" id="radar">
         <div class="split-screen">
             <div class="map-container">
-                <div id="weather-animation-box" class="weather-box default"></div>
-                
+                <div id="weather-animation-box" class="weather-box default" style="display: none;"></div>
+
                 <div class="map-controls">
-                    <button id="btn-locate" title="Fly to My Location">📍</button>
-                    <button id="btn-radar" title="Toggle Live Rain Radar">🌧️</button>
+                    <button type="button" id="btn-locate" title="Fly to My Location" aria-label="Fly to My Location">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path>
+                            <circle cx="12" cy="12" r="8"></circle>
+                        </svg>
+                    </button>
+                    <button type="button" id="btn-radar" title="Toggle Live Rain Radar" aria-label="Toggle Live Rain Radar">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path>
+                            <line x1="8" y1="16" x2="8" y2="21"></line>
+                            <line x1="12" y1="18" x2="12" y2="22"></line>
+                            <line x1="16" y1="16" x2="16" y2="21"></line>
+                        </svg>
+                    </button>
                 </div>
-                
+
                 <div id="interactive-map"></div>
             </div>
-            
+
             <div class="map-chat-container">
                 <div class="chat-header">
-                    <h3>Map Intelligence Agent</h3>
+                    <h3>Map Intelligence</h3>
                 </div>
                 <div class="chat-history" id="map-chat-history"></div>
                 <div class="chat-input-area">
-                    <input type="text" id="map-chat-input" placeholder="E.g., 'What's the weather like for a drive to the mountains?'">
-                    <button id="map-send-btn">Ask</button>
+                    <input type="text" id="map-chat-input" placeholder="Ask about a city or click anywhere on the map..." aria-label="Map query">
+                    <button type="button" id="map-send-btn">Ask</button>
                 </div>
             </div>
         </div>
     </section>
 
     <section class="globe-section" id="globe">
-        <h2>🌍 3D Global Climate Explorer</h2>
-        <p>Rotate the Earth in 3D space. Click anywhere on the latitude/longitude grid to scan atmospheric conditions.</p>
+        <h2>3D Global Weather Explorer</h2>
+        <p>Rotate the globe and click any coordinate on the latitude/longitude grid to inspect current atmospheric conditions.</p>
         <div id="globe-viz-container"></div>
     </section>
 
     <section class="services-section" id="services">
-        <h2 class="section-title">Our AI Weather Services</h2>
+        <h2 class="section-title">Specialized Weather Assistants</h2>
         <div class="services-grid">
-            <div class="service-card" id="srv-disaster">
-                <h3>🚨 Disaster & Hazard Alerts</h3>
-                <p>Real-time warnings for extreme weather and natural disasters.</p>
+            <div class="service-card" id="srv-disaster" tabindex="0" role="button">
+                <span class="service-tag">Safety</span>
+                <h3>Disaster &amp; Hazard Alerts</h3>
+                <p>Assess severe weather risks, flood warnings, and storm advisories for your region.</p>
             </div>
-            <div class="service-card" id="srv-trip">
-                <h3>🚗 AI Trip & Route Optimizer</h3>
-                <p>Input your route and travel dates. We predict road conditions, severe weather risks, and the safest times to drive.</p>
+            <div class="service-card" id="srv-trip" tabindex="0" role="button">
+                <span class="service-tag">Transit</span>
+                <h3>Trip &amp; Route Planner</h3>
+                <p>Evaluate road weather hazards, visibility concerns, and transit timing along your route.</p>
             </div>
-            <div class="service-card" id="srv-agri">
-                <h3>🌾 Agri-Weather Intelligence</h3>
-                <p>Crop-specific forecasts to help farmers plan harvests, schedule irrigation, and avoid sudden frost or drought risks.</p>
+            <div class="service-card" id="srv-agri" tabindex="0" role="button">
+                <span class="service-tag">Agriculture</span>
+                <h3>Agri-Weather Advisor</h3>
+                <p>Review crop-specific weather outlooks covering soil moisture, frost, and rainfall windows.</p>
             </div>
-            <div class="service-card" id="srv-event">
-                <h3>🎪 Event Risk Management</h3>
-                <p>Calculate precise rain probabilities for outdoor events, weddings, and sports matches using historical and live data.</p>
+            <div class="service-card" id="srv-event" tabindex="0" role="button">
+                <span class="service-tag">Events</span>
+                <h3>Event Risk Assessment</h3>
+                <p>Check rain likelihood, wind gusts, and temperature swings for scheduled outdoor venues.</p>
             </div>
-            <div class="service-card" id="srv-aero">
-                <h3>✈️ Aviation & Marine</h3>
-                <p>Advanced meteorological metrics on wind shear, visibility, pressure changes, and wave heights for pilots and sailors.</p>
+            <div class="service-card" id="srv-aero" tabindex="0" role="button">
+                <span class="service-tag">Aviation &amp; Marine</span>
+                <h3>Aviation &amp; Marine Brief</h3>
+                <p>Inspect cloud ceilings, surface visibility, pressure trends, and wind shear conditions.</p>
             </div>
         </div>
     </section>
 
-    <div class="chat-modal" id="chat-modal" style="display: none;">
+    <div class="chat-modal" id="chat-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
         <div class="chat-container">
             <div class="chat-header">
-                <h3 id="chat-modal-title">AtmosVision AI</h3>
-                <button id="close-chat">&times;</button>
+                <h3 id="chat-modal-title">AtmosVision Assistant</h3>
+                <button type="button" id="close-chat" aria-label="Close chat">&times;</button>
             </div>
             <div class="chat-history" id="chat-history"></div>
             <div class="chat-input-area">
-                <input type="text" id="chat-input" placeholder="Ask about the weather...">
-                <button id="send-chat">Send</button>
+                <input type="text" id="chat-input" placeholder="Ask about the weather..." aria-label="Chat message">
+                <button type="button" id="send-chat">Send</button>
             </div>
         </div>
     </div>
-    
+
     <section class="about-section" id="about">
         <div class="about-content">
-            <h2>About Us & Our Vision</h2>
-            <p>AtmosVision was built to bridge the gap between complex meteorological data and everyday life. Our vision is to provide a platform where planning your day is as simple as talking to an AI. We believe weather forecasting should be proactive, conversational, and highly accurate.</p>
+            <h2>About AtmosVision</h2>
+            <p>AtmosVision combines live OpenWeatherMap readings, precipitation radar overlays, a 3D coordinate globe, and focused weather assistants in one workspace. Each tool is designed to answer practical atmospheric and route questions without clutter.</p>
         </div>
         <div class="about-video">
-            <video autoplay loop muted>
+            <video autoplay loop muted playsinline>
                 <source src="{{ url_for('static', filename='videos/nature.mp4') }}" type="video/mp4">
             </video>
         </div>
     </section>
 
-    <!-- AtmosVision Disaster Response Module -->
-    <section class="disaster-section" style="padding: 60px 20px; background: #0d1117;">
-        <div class="disaster-container" style="display: flex; flex-wrap: wrap; gap: 40px; max-width: 1200px; margin: 0 auto; align-items: stretch;">
-            
-            <!-- Left Side: Text and Buttons -->
-            <div class="disaster-info" style="flex: 1 1 45%; min-width: 320px;">
-                <h2 style="color: #ffffff; font-size: 2rem; margin-bottom: 20px; font-family: Georgia, serif;">AtmosVision Disaster Mesh Routing</h2>
-                <p style="color: #c9d1d9; font-size: 1rem; line-height: 1.6; margin-bottom: 20px;">Severe weather events frequently disrupt cellular infrastructure. The AtmosVision Mesh Protocol is a fail-safe localized network that allows offline devices to bounce SOS telemetry device-to-device until an active rescue hub is reached.</p>
-                
-                <ul class="mesh-features" style="list-style: none; padding: 0; margin-bottom: 25px;">
-                    <li style="color: #c9d1d9; margin-bottom: 12px; line-height: 1.5;"><strong style="color: #ffffff;">Active Routing Logic:</strong> Low-latency ad-hoc packet forwarding utilizing simulated hardware-accelerated nodes.</li>
-                    <li style="color: #c9d1d9; margin-bottom: 12px; line-height: 1.5;"><strong style="color: #ffffff;">Development Roadmap:</strong> Autonomous UAV drone repeater deployment and AI-driven triage prioritization for rescue dispatch.</li>
+    <section class="disaster-section" id="disaster-mesh">
+        <div class="disaster-container">
+            <div class="disaster-info">
+                <h2>Disaster Mesh Routing Simulation</h2>
+                <p>Severe weather frequently disrupts cellular infrastructure. This module demonstrates a local relay path between your device coordinates, an intermediate repeater node, and a rescue gateway, and prepares a formatted emergency SMS payload.</p>
+
+                <ul class="mesh-features">
+                    <li><strong>Simulated Node Topology:</strong> Visualizes a local hop path from your device GPS (or fallback coordinates) to a relay and base uplink.</li>
+                    <li><strong>Native SMS Dispatch:</strong> Generates a coordinate-stamped SOS draft in your device's SMS app when cellular fallback is available.</li>
                 </ul>
-                
-                <div style="background: rgba(255, 255, 255, 0.05); padding: 15px; border-left: 3px solid #2ea043; margin-bottom: 25px; border-radius: 6px;">
-                    <p style="margin: 0 0 10px 0; font-size: 0.95rem; color: #c9d1d9;">Registered Phone: <span id="display-registered-phone" style="color: #ffffff; font-weight: bold;">Not Registered</span></p>
-                    <button id="mobile-edit-btn" style="background: transparent; color: #58a6ff; border: 1px solid #58a6ff; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; font-weight: 500;">Edit Credentials</button>
+
+                <div class="device-credentials-box">
+                    <p>Registered Phone: <span id="display-registered-phone">Not Registered</span></p>
+                    <button type="button" id="mobile-edit-btn" class="secondary-outline-btn">Edit Credentials</button>
                 </div>
-                
-                <button id="simulate-sos-btn" class="mesh-btn" style="background: #1f6feb; color: white; border: none; padding: 12px 24px; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 1rem;">Initialize SOS Broadcast Simulation</button>
+
+                <button type="button" id="simulate-sos-btn" class="mesh-btn">Run SOS Broadcast Simulation</button>
             </div>
-            
-            <!-- Right Side: Map -->
-            <div class="disaster-map-wrapper" style="flex: 1 1 45%; min-width: 320px; display: flex; flex-direction: column;">
-                <div id="disaster-map" style="width: 100%; height: 400px; min-height: 400px; border-radius: 8px; z-index: 1; background: #161b22; border: 1px solid #30363d;"></div>
+
+            <div class="disaster-map-wrapper">
+                <div id="disaster-map"></div>
             </div>
-            
         </div>
     </section>
-    <!-- LOGIN MODAL -->
-    <div id="login-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; justify-content: center; align-items: center;">
-        <div style="background: #1a1e23; padding: 30px; border-radius: 10px; width: 300px; border: 2px solid #30363d;">
-            <h3 style="color: #58a6ff; margin-top: 0;">User Registration</h3>
-            <input type="email" id="user-email" placeholder="Email Address" style="width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 5px; border: 1px solid #444; background: #0d1117; color: white;">
-            <input type="tel" id="user-phone" placeholder="Phone Number" style="width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 5px; border: 1px solid #444; background: #0d1117; color: white;">
-            <button id="save-login-btn" style="width: 100%; padding: 10px; background: #238636; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">Save Credentials</button>
-            <button id="close-login-btn" style="width: 100%; padding: 10px; background: transparent; color: #ff3e3e; border: none; margin-top: 10px; cursor: pointer;">Cancel</button>
+
+    <div id="login-modal" class="login-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+        <div class="login-modal-card">
+            <h3 id="login-modal-title">Device Registration</h3>
+            <p class="login-modal-note">Saved locally in your browser for SOS simulation payloads.</p>
+            <input type="email" id="user-email" placeholder="Email Address" aria-label="Email Address">
+            <input type="tel" id="user-phone" placeholder="Phone Number" aria-label="Phone Number">
+            <button type="button" id="save-login-btn" class="save-login-btn">Save Credentials</button>
+            <button type="button" id="close-login-btn" class="close-login-btn">Cancel</button>
         </div>
-    </div>  
-    
+    </div>
+
     <footer class="footer-section" id="contact">
         <div class="footer-content">
-            <h2>AtmosVision: Our Vision & Idea</h2>
-            <p>Building the next generation of weather intelligence.</p>
-            <p>Email us: <a href="mailto:support@AtmosVision.com">support@AtmosVision.com</a></p>
+            <h2>AtmosVision</h2>
+            <p>Weather telemetry, radar visualization, and hazard planning tools.</p>
+            <p>Contact: <a href="mailto:support@atmosvision.com">support@atmosvision.com</a></p>
         </div>
         <div class="footer-extras">
             <p>&copy; 2026 AtmosVision. All rights reserved.</p>
-            <p><a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a></p>
+            <p><a href="/privacy">Privacy Policy</a> | <a href="/terms">Terms &amp; Conditions</a></p>
         </div>
     </footer>
 

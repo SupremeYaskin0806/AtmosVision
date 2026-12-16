@@ -1,20 +1,21 @@
-const CACHE_NAME = 'atmosvision-v3';
+const CACHE_NAME = 'atmosvision-v4';
+const STATIC_ASSETS = [
+    '/',
+    '/privacy',
+    '/terms',
+    '/static/css/style.css',
+    '/static/js/script.js',
+    '/static/images/favicon.svg',
+    '/static/images/favicon-32.png'
+];
 
-// Install: Clear old caches instantly
 self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll([
-                '/',
-                '/static/css/style.css',
-                '/static/js/script.js'
-            ]);
-        })
+        caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS))
     );
 });
 
-// Activate: Delete any previous versions of the cache
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((cacheNames) => {
@@ -29,11 +30,25 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// Fetch: Always try network first, fall back to cache if offline
 self.addEventListener('fetch', (event) => {
+    if (event.request.method !== 'GET') {
+        return;
+    }
+
+    const url = new URL(event.request.url);
+    if (url.origin !== self.location.origin || url.pathname.startsWith('/radar_tile/')) {
+        return;
+    }
+
     event.respondWith(
-        fetch(event.request).catch(() => {
-            return caches.match(event.request);
-        })
+        fetch(event.request)
+            .then((response) => {
+                if (response && response.status === 200) {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                }
+                return response;
+            })
+            .catch(() => caches.match(event.request))
     );
 });

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy | AtmosVision</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo">AtmosVision</a>
+        <ul class="nav-links">
+            <li><a href="/#home">Forecast</a></li>
+            <li><a href="/#radar">Radar &amp; Map</a></li>
+            <li><a href="/#globe">3D Globe</a></li>
+            <li><a href="/#services">Services</a></li>
+        </ul>
+        <div class="nav-buttons">
+            <a href="/" class="nav-link-btn">Back to App</a>
+        </div>
+    </nav>
+
+    <main class="legal-page">
+        <article class="legal-container">
+            <h1>Privacy Policy</h1>
+            <p class="legal-meta">Last updated: December 12, 2026</p>
+
+            <section>
+                <h2>1. Overview</h2>
+                <p>AtmosVision provides weather lookup tools, interactive map and globe inspection, conversational weather assistants, and a client-side disaster SMS simulation. This policy explains what data is processed when you use the site and how it is handled.</p>
+            </section>
+
+            <section>
+                <h2>2. Information You Provide</h2>
+                <ul>
+                    <li><strong>Weather and Map Queries:</strong> City names, coordinates, and questions you enter in the forecast search bar, Map Intelligence panel, or service chat windows are sent to our server solely to fetch weather conditions or generate a meteorological response.</li>
+                    <li><strong>Device Registration Profile:</strong> If you enter an email address and phone number in the registration modal for the SOS simulation, those values are stored only in your browser's <code>localStorage</code> on your device. They are not sent to or stored in an AtmosVision backend database.</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>3. Geolocation Data</h2>
+                <p>If you grant browser location permission, AtmosVision uses your latitude and longitude locally in your browser to center the 2D radar map and the disaster routing map. Coordinates are sent to the server only when you explicitly click a point on the map or 3D globe to request weather data for those coordinates.</p>
+            </section>
+
+            <section>
+                <h2>4. Third-Party Services</h2>
+                <p>To deliver live weather and map functionality, requests may be processed by the following external providers:</p>
+                <ul>
+                    <li><strong>OpenWeatherMap:</strong> Receives city names, coordinates, and map tile requests to return current weather telemetry and precipitation radar tiles.</li>
+                    <li><strong>Groq API:</strong> Processes chat prompts and spatial weather questions to return formatted meteorological summaries. Do not submit sensitive personal, financial, or medical records into chat prompts.</li>
+                    <li><strong>OpenStreetMap, Esri, and unpkg CDN:</strong> Provide base map tiles, globe textures, and front-end mapping libraries directly to your browser.</li>
+                </ul>
+            </section>
+
+            <section>
+                <h2>5. Local Caching and Removal</h2>
+                <p>AtmosVision registers a browser Service Worker to cache core static assets (HTML, CSS, JavaScript, and icons) for offline resilience. You can clear your saved registration profile, cached assets, or location permissions at any time through your browser settings.</p>
+            </section>
+
+            <section>
+                <h2>6. Contact</h2>
+                <p>For privacy questions or data removal requests, email <a href="mailto:support@atmosvision.com">support@atmosvision.com</a>.</p>
+            </section>
+        </article>
+    </main>
+
+    <footer class="footer-section">
+        <div class="footer-content">
+            <h2>AtmosVision</h2>
+            <p>Email: <a href="mailto:support@atmosvision.com">support@atmosvision.com</a></p>
+        </div>
+        <div class="footer-extras">
+            <p>&copy; 2026 AtmosVision. All rights reserved.</p>
+            <p><a href="/privacy">Privacy Policy</a> | <a href="/terms">Terms &amp; Conditions</a></p>
+        </div>
+    </footer>
+</body>
+</html>
