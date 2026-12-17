@@ -1270,6 +1270,26 @@ section {
     color: var(--ink-muted);
 }
 
+.credentials-status {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.credentials-account-line {
+    font-size: 0.82rem !important;
+    color: var(--ink-subtle) !important;
+    word-break: break-word;
+}
+
+.credentials-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
 .device-credentials-box span {
     color: #ffffff;
     font-weight: 600;
@@ -1285,12 +1305,26 @@ section {
     cursor: pointer;
     font-size: 0.84rem;
     font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .secondary-outline-btn:hover {
     background: rgba(124, 196, 255, 0.2);
     border-color: var(--accent);
+}
+
+.logout-outline-btn {
+    background: rgba(248, 81, 73, 0.12);
+    color: #ff948e;
+    border-color: rgba(248, 81, 73, 0.38);
+}
+
+.logout-outline-btn:hover {
+    background: rgba(248, 81, 73, 0.24);
+    border-color: #f85149;
 }
 
 .mesh-btn {
@@ -1382,8 +1416,60 @@ section {
 .login-modal-note {
     color: var(--ink-muted);
     font-size: 0.88rem;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     line-height: 1.45;
+}
+
+.login-modal-note strong {
+    color: #ffffff;
+    word-break: break-word;
+}
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    margin-bottom: 16px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--glass-line);
+}
+
+.auth-tab-btn {
+    padding: 8px 12px;
+    border-radius: var(--radius-pill);
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s var(--e-out), color 0.2s var(--e-out);
+}
+
+.auth-tab-btn.is-active {
+    background: #ffffff;
+    color: #04121b;
+}
+
+.logout-btn {
+    width: 100%;
+    padding: 11px;
+    background: rgba(248, 81, 73, 0.14);
+    color: #ff948e;
+    border: 1px solid rgba(248, 81, 73, 0.42);
+    border-radius: var(--radius-pill);
+    margin-top: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.94rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.logout-btn:hover {
+    background: rgba(248, 81, 73, 0.26);
+    border-color: #f85149;
 }
 
 .login-modal-card input {
@@ -2082,6 +2168,13 @@ section {
         align-items: stretch;
         gap: 10px;
         padding: 14px;
+    }
+
+    .credentials-actions {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
     }
 
     .secondary-outline-btn {

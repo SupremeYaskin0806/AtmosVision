@@ -686,61 +686,167 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // 9. DEVICE REGISTRATION & DISASTER MESH MODULE
+    // 9. AUTHENTICATED SESSION & DISASTER MESH MODULE
     // ==========================================
+    // Purge any legacy shared-browser registration keys
+    try {
+        localStorage.removeItem('atmosEmail');
+        localStorage.removeItem('atmosPhone');
+    } catch (_) {}
+
     const loginBtn = document.getElementById('login-btn');
     const loginModal = document.getElementById('login-modal');
+    const authGuestView = document.getElementById('auth-guest-view');
+    const authAccountView = document.getElementById('auth-account-view');
+    const tabLoginBtn = document.getElementById('tab-login-btn');
+    const tabRegisterBtn = document.getElementById('tab-register-btn');
+
     const loginForm = document.getElementById('login-form');
+    const loginEmailInput = document.getElementById('login-email');
+    const loginPasswordInput = document.getElementById('login-password');
     const loginError = document.getElementById('login-error');
     const loginHp = document.getElementById('login-hp-website');
+
+    const registerForm = document.getElementById('register-form');
+    const regEmailInput = document.getElementById('reg-email');
+    const regPhoneInput = document.getElementById('reg-phone');
+    const regPasswordInput = document.getElementById('reg-password');
+    const registerError = document.getElementById('register-error');
+    const regHp = document.getElementById('reg-hp-website');
+
+    const profileForm = document.getElementById('profile-form');
+    const profilePhoneInput = document.getElementById('profile-phone');
+    const profileError = document.getElementById('profile-error');
+    const accountEmailDisplay = document.getElementById('account-email-display');
+
     const closeLoginBtn = document.getElementById('close-login-btn');
+    const closeAccountBtn = document.getElementById('close-account-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+    const meshLogoutBtn = document.getElementById('mesh-logout-btn');
     const mobileEditBtn = document.getElementById('mobile-edit-btn');
     const displayPhone = document.getElementById('display-registered-phone');
+    const displayAccountLine = document.getElementById('display-account-line');
+    const displayEmail = document.getElementById('display-registered-email');
 
+    let currentUser = null;
     let pendingSOS = false;
 
-    function syncRegisteredUI(phone) {
-        if (loginBtn) {
-            loginBtn.textContent = 'Update Profile';
-            loginBtn.classList.add('is-registered');
-        }
-        if (displayPhone) {
-            displayPhone.textContent = phone;
-        }
-    }
-
-    const existingPhone = localStorage.getItem('atmosPhone');
-    if (existingPhone) {
-        syncRegisteredUI(existingPhone);
-    }
-
-    const openLoginModal = () => {
-        if (!loginModal) return;
-        loginModal.style.display = 'flex';
-        if (loginError) loginError.textContent = '';
-        const emailField = document.getElementById('user-email');
-        const phoneField = document.getElementById('user-phone');
-        if (emailField) emailField.value = localStorage.getItem('atmosEmail') || '';
-        if (phoneField) phoneField.value = localStorage.getItem('atmosPhone') || '';
-        if (emailField) emailField.focus();
-    };
-
-    if (loginBtn) loginBtn.addEventListener('click', openLoginModal);
-    if (mobileEditBtn) mobileEditBtn.addEventListener('click', openLoginModal);
-
-    if (closeLoginBtn && loginModal) {
-        closeLoginBtn.addEventListener('click', () => {
-            loginModal.style.display = 'none';
-            pendingSOS = false;
+    function clearAuthInputs() {
+        [loginEmailInput, loginPasswordInput, regEmailInput, regPhoneInput, regPasswordInput, profilePhoneInput].forEach((el) => {
+            if (el) el.value = '';
+        });
+        [loginError, registerError, profileError].forEach((el) => {
+            if (el) el.textContent = '';
         });
     }
 
+    function setAuthTab(mode) {
+        const isRegister = mode === 'register';
+        if (tabLoginBtn) {
+            tabLoginBtn.classList.toggle('is-active', !isRegister);
+            tabLoginBtn.setAttribute('aria-selected', !isRegister ? 'true' : 'false');
+        }
+        if (tabRegisterBtn) {
+            tabRegisterBtn.classList.toggle('is-active', isRegister);
+            tabRegisterBtn.setAttribute('aria-selected', isRegister ? 'true' : 'false');
+        }
+        if (loginForm) loginForm.style.display = isRegister ? 'none' : 'block';
+        if (registerForm) registerForm.style.display = isRegister ? 'block' : 'none';
+        if (loginError) loginError.textContent = '';
+        if (registerError) registerError.textContent = '';
+    }
+
+    function syncAuthUI(user) {
+        currentUser = user || null;
+        if (currentUser) {
+            if (loginBtn) {
+                loginBtn.textContent = 'My Account';
+                loginBtn.classList.add('is-registered');
+            }
+            if (displayPhone) displayPhone.textContent = currentUser.phone || '';
+            if (displayEmail) displayEmail.textContent = currentUser.email || '';
+            if (displayAccountLine) displayAccountLine.style.display = 'block';
+            if (mobileEditBtn) mobileEditBtn.textContent = 'Update Phone';
+            if (meshLogoutBtn) meshLogoutBtn.style.display = 'inline-flex';
+            if (accountEmailDisplay) accountEmailDisplay.textContent = currentUser.email || '';
+            if (profilePhoneInput) profilePhoneInput.value = currentUser.phone || '';
+        } else {
+            clearAuthInputs();
+            if (loginBtn) {
+                loginBtn.textContent = 'Sign In';
+                loginBtn.classList.remove('is-registered');
+            }
+            if (displayPhone) displayPhone.textContent = 'Not signed in';
+            if (displayEmail) displayEmail.textContent = '';
+            if (displayAccountLine) displayAccountLine.style.display = 'none';
+            if (mobileEditBtn) mobileEditBtn.textContent = 'Sign In / Register';
+            if (meshLogoutBtn) meshLogoutBtn.style.display = 'none';
+            if (accountEmailDisplay) accountEmailDisplay.textContent = '';
+        }
+    }
+
+    async function refreshSession() {
+        try {
+            const res = await fetch('/api/auth/session', {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+            if (!res.ok) {
+                syncAuthUI(null);
+                return;
+            }
+            const data = await res.json();
+            syncAuthUI(data.authenticated && data.user ? data.user : null);
+        } catch (_) {
+            syncAuthUI(null);
+        }
+    }
+
+    function openAuthModal(defaultTab = 'login', promptMsg = '') {
+        if (!loginModal) return;
+        loginModal.style.display = 'flex';
+        if (currentUser) {
+            if (authGuestView) authGuestView.style.display = 'none';
+            if (authAccountView) authAccountView.style.display = 'block';
+            if (accountEmailDisplay) accountEmailDisplay.textContent = currentUser.email || '';
+            if (profilePhoneInput) {
+                profilePhoneInput.value = currentUser.phone || '';
+                profilePhoneInput.focus();
+            }
+            if (profileError) profileError.textContent = '';
+        } else {
+            clearAuthInputs();
+            if (authAccountView) authAccountView.style.display = 'none';
+            if (authGuestView) authGuestView.style.display = 'block';
+            setAuthTab(defaultTab);
+            if (promptMsg && loginError && defaultTab === 'login') {
+                loginError.textContent = promptMsg;
+            }
+            const focusTarget = defaultTab === 'register' ? regEmailInput : loginEmailInput;
+            if (focusTarget) focusTarget.focus();
+        }
+    }
+
+    function closeAuthModal() {
+        if (loginModal) loginModal.style.display = 'none';
+        pendingSOS = false;
+        if (loginPasswordInput) loginPasswordInput.value = '';
+        if (regPasswordInput) regPasswordInput.value = '';
+    }
+
+    refreshSession();
+
+    if (tabLoginBtn) tabLoginBtn.addEventListener('click', () => setAuthTab('login'));
+    if (tabRegisterBtn) tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
+    if (loginBtn) loginBtn.addEventListener('click', () => openAuthModal('login'));
+    if (mobileEditBtn) mobileEditBtn.addEventListener('click', () => openAuthModal('login'));
+    if (closeLoginBtn) closeLoginBtn.addEventListener('click', closeAuthModal);
+    if (closeAccountBtn) closeAccountBtn.addEventListener('click', closeAuthModal);
+
     if (loginModal) {
         loginModal.addEventListener('click', (e) => {
-            if (e.target === loginModal) {
-                loginModal.style.display = 'none';
-                pendingSOS = false;
-            }
+            if (e.target === loginModal) closeAuthModal();
         });
     }
 
@@ -751,46 +857,167 @@ document.addEventListener('DOMContentLoaded', () => {
                 chatModal.style.display = 'none';
             }
             if (loginModal && loginModal.style.display === 'flex') {
-                loginModal.style.display = 'none';
-                pendingSOS = false;
+                closeAuthModal();
             }
         }
     });
 
     if (loginForm) {
-        loginForm.addEventListener('submit', (e) => {
+        loginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (loginHp && loginHp.value.trim()) return;
 
-            const email = (document.getElementById('user-email')?.value || '').trim();
-            const phone = (document.getElementById('user-phone')?.value || '').trim();
+            const email = (loginEmailInput?.value || '').trim();
+            const password = loginPasswordInput?.value || '';
 
-            if (!email || !phone) {
-                if (loginError) loginError.textContent = 'Enter both an email address and a phone number.';
+            if (!email || !password) {
+                if (loginError) loginError.textContent = 'Enter both your email address and password.';
                 return;
             }
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
                 if (loginError) loginError.textContent = 'Enter a valid email address.';
                 return;
             }
-            if (!/^[+\d\s\-()]{7,20}$/.test(phone)) {
-                if (loginError) loginError.textContent = 'Enter a valid phone number (7 to 20 digits).';
-                return;
-            }
 
             if (loginError) loginError.textContent = '';
-            localStorage.setItem('atmosEmail', email);
-            localStorage.setItem('atmosPhone', phone);
-            syncRegisteredUI(phone);
+            try {
+                const res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        email,
+                        password,
+                        website: loginHp ? loginHp.value : ''
+                    })
+                });
+                const data = await res.json();
+                if (loginPasswordInput) loginPasswordInput.value = '';
 
-            if (loginModal) loginModal.style.display = 'none';
+                if (!res.ok || !data.authenticated || !data.user) {
+                    if (loginError) loginError.textContent = data.error || 'Sign in failed.';
+                    return;
+                }
 
-            if (pendingSOS) {
-                pendingSOS = false;
-                document.getElementById('simulate-sos-btn')?.click();
+                syncAuthUI(data.user);
+                const resumeSOS = pendingSOS;
+                closeAuthModal();
+                if (resumeSOS) {
+                    document.getElementById('simulate-sos-btn')?.click();
+                }
+            } catch (_) {
+                if (loginError) loginError.textContent = 'Unable to reach authentication service.';
             }
         });
     }
+
+    if (registerForm) {
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (regHp && regHp.value.trim()) return;
+
+            const email = (regEmailInput?.value || '').trim();
+            const phone = (regPhoneInput?.value || '').trim();
+            const password = regPasswordInput?.value || '';
+
+            if (!email || !phone || !password) {
+                if (registerError) registerError.textContent = 'Complete email, phone number, and password.';
+                return;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                if (registerError) registerError.textContent = 'Enter a valid email address.';
+                return;
+            }
+            if (!/^[+\d\s\-()]{7,20}$/.test(phone)) {
+                if (registerError) registerError.textContent = 'Enter a valid phone number (7 to 20 digits).';
+                return;
+            }
+            if (password.length < 8) {
+                if (registerError) registerError.textContent = 'Password must be at least 8 characters.';
+                return;
+            }
+
+            if (registerError) registerError.textContent = '';
+            try {
+                const res = await fetch('/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({
+                        email,
+                        phone,
+                        password,
+                        website: regHp ? regHp.value : ''
+                    })
+                });
+                const data = await res.json();
+                if (regPasswordInput) regPasswordInput.value = '';
+
+                if (!res.ok || !data.authenticated || !data.user) {
+                    if (registerError) registerError.textContent = data.error || 'Account creation failed.';
+                    return;
+                }
+
+                syncAuthUI(data.user);
+                const resumeSOS = pendingSOS;
+                closeAuthModal();
+                if (resumeSOS) {
+                    document.getElementById('simulate-sos-btn')?.click();
+                }
+            } catch (_) {
+                if (registerError) registerError.textContent = 'Unable to reach authentication service.';
+            }
+        });
+    }
+
+    if (profileForm) {
+        profileForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const phone = (profilePhoneInput?.value || '').trim();
+            if (!/^[+\d\s\-()]{7,20}$/.test(phone)) {
+                if (profileError) profileError.textContent = 'Enter a valid phone number (7 to 20 digits).';
+                return;
+            }
+
+            if (profileError) profileError.textContent = '';
+            try {
+                const res = await fetch('/api/auth/profile', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ phone })
+                });
+                const data = await res.json();
+                if (res.status === 401) {
+                    syncAuthUI(null);
+                    openAuthModal('login', 'Session expired. Please sign in again.');
+                    return;
+                }
+                if (!res.ok || !data.authenticated || !data.user) {
+                    if (profileError) profileError.textContent = data.error || 'Unable to update phone number.';
+                    return;
+                }
+                syncAuthUI(data.user);
+                closeAuthModal();
+            } catch (_) {
+                if (profileError) profileError.textContent = 'Unable to reach authentication service.';
+            }
+        });
+    }
+
+    async function performLogout() {
+        try {
+            await fetch('/api/auth/logout', {
+                method: 'POST',
+                credentials: 'same-origin'
+            });
+        } catch (_) {}
+        syncAuthUI(null);
+        closeAuthModal();
+    }
+
+    if (logoutBtn) logoutBtn.addEventListener('click', performLogout);
+    if (meshLogoutBtn) meshLogoutBtn.addEventListener('click', performLogout);
 
     // Disaster Mesh Map & SMS Simulation
     const meshMapContainer = document.getElementById('disaster-map');
@@ -850,14 +1077,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const simBtn = document.getElementById('simulate-sos-btn');
         if (simBtn) {
-            simBtn.addEventListener('click', () => {
-                const savedPhone = localStorage.getItem('atmosPhone');
-                if (!savedPhone) {
+            simBtn.addEventListener('click', async () => {
+                if (!currentUser) {
                     pendingSOS = true;
-                    openLoginModal();
-                    if (loginError) {
-                        loginError.textContent = 'Register a phone number before running the SOS simulation.';
-                    }
+                    openAuthModal('login', 'Sign in or create an account before running the SOS simulation.');
                     return;
                 }
 
@@ -874,27 +1097,59 @@ document.addEventListener('DOMContentLoaded', () => {
                 simBtn.textContent = 'Preparing SOS SMS Payload...';
                 simBtn.classList.add('is-dispatching');
                 transmissionRoute.setStyle({ opacity: 1 });
-                trackAnalytics('sos_simulation');
 
-                const emergencyNumbers = '112,100,108,1078';
-                const emergencyText = `SOS ALERT: AtmosVision Mesh. Target Offline. Lat: ${meshLat.toFixed(5)}, Lng: ${meshLng.toFixed(5)}. Condition: ${finalCondition}. Registered Phone: ${savedPhone}. Requesting immediate extraction.`;
+                try {
+                    const res = await fetch('/api/sos/prepare', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({
+                            lat: meshLat,
+                            lon: meshLng,
+                            condition: finalCondition
+                        })
+                    });
+                    const sosData = await res.json();
 
-                setTimeout(() => {
-                    simBtn.textContent = 'Opening Native SMS App...';
-
-                    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-                    if (isIOS) {
-                        window.location.href = `sms:${emergencyNumbers}&body=${encodeURIComponent(emergencyText)}`;
-                    } else {
-                        window.location.href = `sms:${emergencyNumbers}?body=${encodeURIComponent(emergencyText)}`;
-                    }
-
-                    setTimeout(() => {
+                    if (res.status === 401) {
                         transmissionRoute.setStyle({ opacity: 0 });
                         simBtn.textContent = 'Run SOS Broadcast Simulation';
                         simBtn.classList.remove('is-dispatching');
-                    }, 3000);
-                }, 1000);
+                        syncAuthUI(null);
+                        pendingSOS = true;
+                        openAuthModal('login', 'Please sign in to authorize SOS simulation.');
+                        return;
+                    }
+
+                    if (!res.ok || !sosData.message) {
+                        throw new Error(sosData.error || 'Failed to prepare SOS payload.');
+                    }
+
+                    trackAnalytics('sos_simulation');
+                    const emergencyNumbers = sosData.emergency_numbers || '112,100,108,1078';
+                    const emergencyText = sosData.message;
+
+                    setTimeout(() => {
+                        simBtn.textContent = 'Opening Native SMS App...';
+
+                        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+                        if (isIOS) {
+                            window.location.href = `sms:${emergencyNumbers}&body=${encodeURIComponent(emergencyText)}`;
+                        } else {
+                            window.location.href = `sms:${emergencyNumbers}?body=${encodeURIComponent(emergencyText)}`;
+                        }
+
+                        setTimeout(() => {
+                            transmissionRoute.setStyle({ opacity: 0 });
+                            simBtn.textContent = 'Run SOS Broadcast Simulation';
+                            simBtn.classList.remove('is-dispatching');
+                        }, 3000);
+                    }, 800);
+                } catch (_) {
+                    transmissionRoute.setStyle({ opacity: 0 });
+                    simBtn.textContent = 'Run SOS Broadcast Simulation';
+                    simBtn.classList.remove('is-dispatching');
+                }
             });
         }
     }

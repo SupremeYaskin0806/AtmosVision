@@ -67,12 +67,13 @@
             <ul class="nav-links">
                 <li><a href="#home">Forecast</a></li>
                 <li><a href="#radar">Radar &amp; Map</a></li>
+                <li><a href="#disaster-mesh">SOS Mesh</a></li>
                 <li><a href="#globe">3D Globe</a></li>
                 <li><a href="#services">Assistants</a></li>
-                <li><a href="#disaster-mesh">SOS Mesh</a></li>
+                <li><a href="#about">About</a></li>
             </ul>
             <div class="nav-buttons">
-                <button type="button" class="login-btn" id="login-btn">Register Device</button>
+                <button type="button" class="login-btn" id="login-btn">Sign In</button>
                 <button type="button" class="chat-btn" id="nav-chat-btn">Weather Chat</button>
             </div>
         </div>
@@ -133,6 +134,37 @@
         </div>
     </section>
 
+    <section class="disaster-section" id="disaster-mesh">
+        <div class="disaster-container">
+            <div class="disaster-info">
+                <h2>Disaster Mesh Routing Simulation</h2>
+                <p>Severe weather frequently disrupts cellular infrastructure. This module demonstrates a local relay path between your device coordinates, an intermediate repeater node, and a rescue gateway, and prepares a formatted emergency SMS payload.</p>
+
+                <ul class="mesh-features">
+                    <li><strong>Simulated Node Topology:</strong> Visualizes a local hop path from your device GPS (or fallback coordinates) to a relay and base uplink.</li>
+                    <li><strong>Native SMS Dispatch:</strong> Generates a coordinate-stamped SOS draft in your device's SMS app when cellular fallback is available.</li>
+                </ul>
+
+                <div class="device-credentials-box">
+                    <div class="credentials-status">
+                        <p>Registered Phone: <span id="display-registered-phone">Not signed in</span></p>
+                        <p class="credentials-account-line" id="display-account-line" style="display: none;">Signed in as <span id="display-registered-email"></span></p>
+                    </div>
+                    <div class="credentials-actions">
+                        <button type="button" id="mobile-edit-btn" class="secondary-outline-btn">Sign In / Register</button>
+                        <button type="button" id="mesh-logout-btn" class="secondary-outline-btn logout-outline-btn" style="display: none;">Log Out</button>
+                    </div>
+                </div>
+
+                <button type="button" id="simulate-sos-btn" class="mesh-btn">Run SOS Broadcast Simulation</button>
+            </div>
+
+            <div class="disaster-map-wrapper">
+                <div id="disaster-map" aria-label="Simulated disaster mesh node map"></div>
+            </div>
+        </div>
+    </section>
+
     <section class="globe-section" id="globe">
         <h2>3D Global Weather Explorer</h2>
         <p>Rotate the globe and click any coordinate on the latitude/longitude grid to inspect current atmospheric conditions.</p>
@@ -170,20 +202,6 @@
         </div>
     </section>
 
-    <div class="chat-modal" id="chat-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
-        <div class="chat-container">
-            <div class="chat-header">
-                <h3 id="chat-modal-title">AtmosVision Assistant</h3>
-                <button type="button" id="close-chat" aria-label="Close chat">&times;</button>
-            </div>
-            <div class="chat-history" id="chat-history"></div>
-            <form class="chat-input-area" id="modal-chat-form" novalidate>
-                <input type="text" id="chat-input" maxlength="1500" required placeholder="Ask about the weather..." aria-label="Chat message">
-                <button type="submit" id="send-chat">Send</button>
-            </form>
-        </div>
-    </div>
-
     <section class="about-section" id="about">
         <div class="about-shell">
             <div class="about-content">
@@ -198,42 +216,63 @@
         </div>
     </section>
 
-    <section class="disaster-section" id="disaster-mesh">
-        <div class="disaster-container">
-            <div class="disaster-info">
-                <h2>Disaster Mesh Routing Simulation</h2>
-                <p>Severe weather frequently disrupts cellular infrastructure. This module demonstrates a local relay path between your device coordinates, an intermediate repeater node, and a rescue gateway, and prepares a formatted emergency SMS payload.</p>
-
-                <ul class="mesh-features">
-                    <li><strong>Simulated Node Topology:</strong> Visualizes a local hop path from your device GPS (or fallback coordinates) to a relay and base uplink.</li>
-                    <li><strong>Native SMS Dispatch:</strong> Generates a coordinate-stamped SOS draft in your device's SMS app when cellular fallback is available.</li>
-                </ul>
-
-                <div class="device-credentials-box">
-                    <p>Registered Phone: <span id="display-registered-phone">Not Registered</span></p>
-                    <button type="button" id="mobile-edit-btn" class="secondary-outline-btn">Edit Credentials</button>
-                </div>
-
-                <button type="button" id="simulate-sos-btn" class="mesh-btn">Run SOS Broadcast Simulation</button>
+    <div class="chat-modal" id="chat-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+        <div class="chat-container">
+            <div class="chat-header">
+                <h3 id="chat-modal-title">AtmosVision Assistant</h3>
+                <button type="button" id="close-chat" aria-label="Close chat">&times;</button>
             </div>
-
-            <div class="disaster-map-wrapper">
-                <div id="disaster-map" aria-label="Simulated disaster mesh node map"></div>
-            </div>
+            <div class="chat-history" id="chat-history"></div>
+            <form class="chat-input-area" id="modal-chat-form" novalidate>
+                <input type="text" id="chat-input" maxlength="1500" required placeholder="Ask about the weather..." aria-label="Chat message">
+                <button type="submit" id="send-chat">Send</button>
+            </form>
         </div>
-    </section>
+    </div>
 
     <div id="login-modal" class="login-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
-        <form class="login-modal-card" id="login-form" novalidate>
-            <h3 id="login-modal-title">Device Registration</h3>
-            <p class="login-modal-note">Saved locally in your browser for SOS simulation payloads.</p>
-            <input type="text" name="website" id="login-hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <input type="email" id="user-email" required maxlength="120" placeholder="Email Address" aria-label="Email Address">
-            <input type="tel" id="user-phone" required maxlength="24" placeholder="Phone Number (e.g., +91 9876543210)" aria-label="Phone Number">
-            <div id="login-error" class="login-error" role="alert"></div>
-            <button type="submit" id="save-login-btn" class="save-login-btn">Save Credentials</button>
-            <button type="button" id="close-login-btn" class="close-login-btn">Cancel</button>
-        </form>
+        <div class="login-modal-card">
+            <div id="auth-guest-view">
+                <h3 id="login-modal-title">Account Sign In</h3>
+                <p class="login-modal-note">Sign in or create your own account for an isolated, device-specific session and SOS profile.</p>
+
+                <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+                    <button type="button" class="auth-tab-btn is-active" id="tab-login-btn" role="tab" aria-selected="true">Sign In</button>
+                    <button type="button" class="auth-tab-btn" id="tab-register-btn" role="tab" aria-selected="false">Create Account</button>
+                </div>
+
+                <form id="login-form" novalidate autocomplete="off">
+                    <input type="text" name="website" id="login-hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+                    <input type="email" id="login-email" required maxlength="120" placeholder="Email Address" aria-label="Email Address" autocomplete="email">
+                    <input type="password" id="login-password" required maxlength="128" placeholder="Password" aria-label="Password" autocomplete="current-password">
+                    <div id="login-error" class="login-error" role="alert"></div>
+                    <button type="submit" id="submit-login-btn" class="save-login-btn">Sign In</button>
+                </form>
+
+                <form id="register-form" style="display: none;" novalidate autocomplete="off">
+                    <input type="text" name="website" id="reg-hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+                    <input type="email" id="reg-email" required maxlength="120" placeholder="Email Address" aria-label="Email Address" autocomplete="email">
+                    <input type="tel" id="reg-phone" required maxlength="24" placeholder="Phone Number (e.g., +91 9876543210)" aria-label="Phone Number" autocomplete="tel">
+                    <input type="password" id="reg-password" required minlength="8" maxlength="128" placeholder="Create Password (min 8 characters)" aria-label="Create Password" autocomplete="new-password">
+                    <div id="register-error" class="login-error" role="alert"></div>
+                    <button type="submit" id="submit-register-btn" class="save-login-btn">Create Account</button>
+                </form>
+
+                <button type="button" id="close-login-btn" class="close-login-btn">Cancel</button>
+            </div>
+
+            <div id="auth-account-view" style="display: none;">
+                <h3>Your Account</h3>
+                <p class="login-modal-note">Active authenticated session on this device: <strong id="account-email-display"></strong></p>
+                <form id="profile-form" novalidate>
+                    <input type="tel" id="profile-phone" required maxlength="24" placeholder="Phone Number (e.g., +91 9876543210)" aria-label="Phone Number" autocomplete="tel">
+                    <div id="profile-error" class="login-error" role="alert"></div>
+                    <button type="submit" id="save-profile-btn" class="save-login-btn">Update Phone</button>
+                </form>
+                <button type="button" id="logout-btn" class="logout-btn">Log Out</button>
+                <button type="button" id="close-account-btn" class="close-login-btn">Close</button>
+            </div>
+        </div>
     </div>
 
     <div id="cookie-banner" class="cookie-banner" style="display: none;" role="region" aria-label="Cookie and storage preferences">

@@ -42,8 +42,10 @@
             <ul class="nav-links">
                 <li><a href="/#home">Forecast</a></li>
                 <li><a href="/#radar">Radar &amp; Map</a></li>
+                <li><a href="/#disaster-mesh">SOS Mesh</a></li>
                 <li><a href="/#globe">3D Globe</a></li>
                 <li><a href="/#services">Assistants</a></li>
+                <li><a href="/#about">About</a></li>
             </ul>
             <div class="nav-buttons">
                 <a href="/" class="nav-link-btn">Open Weather App</a>
@@ -65,7 +67,7 @@
                 <h2>2. Information You Provide</h2>
                 <ul>
                     <li><strong>Weather and Map Queries:</strong> City names, coordinates, and questions you enter in the forecast search bar, Map Intelligence panel, or service chat windows are sent to our server solely to fetch weather conditions or generate a meteorological response.</li>
-                    <li><strong>Device Registration Profile:</strong> If you enter an email address and phone number in the registration modal for the SOS simulation, those values are stored only in your browser's <code>localStorage</code> on your device. They are not sent to or stored in an AtmosVision backend database.</li>
+                    <li><strong>User Account &amp; Session Details:</strong> If you create an account or sign in for the SOS simulation, your email, phone number, and hashed password are stored on the server with an isolated <code>HttpOnly</code> session cookie per device.</li>
                 </ul>
             </section>
 
