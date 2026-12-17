@@ -21,10 +21,13 @@
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#0d1117">
+    <meta name="theme-color" content="#04121b">
 
     <script>
         if ('serviceWorker' in navigator) {
@@ -170,14 +173,16 @@
     </div>
 
     <section class="about-section" id="about">
-        <div class="about-content">
-            <h2>About AtmosVision</h2>
-            <p>AtmosVision combines live OpenWeatherMap readings, precipitation radar overlays, a 3D coordinate globe, and focused weather assistants in one workspace. Each tool is designed to answer practical atmospheric and route questions without clutter.</p>
-        </div>
-        <div class="about-video">
-            <video autoplay loop muted playsinline preload="metadata" aria-label="Background atmospheric clouds and weather motion video">
-                <source src="{{ url_for('static', filename='videos/nature.mp4') }}" type="video/mp4">
-            </video>
+        <div class="about-shell">
+            <div class="about-content">
+                <h2>About AtmosVision</h2>
+                <p>AtmosVision combines live OpenWeatherMap readings, precipitation radar overlays, a 3D coordinate globe, and focused weather assistants in one workspace. Each tool is designed to answer practical atmospheric and route questions without clutter.</p>
+            </div>
+            <div class="about-video">
+                <video autoplay loop muted playsinline preload="metadata" aria-label="Background atmospheric clouds and weather motion video">
+                    <source src="{{ url_for('static', filename='videos/nature.mp4') }}" type="video/mp4">
+                </video>
+            </div>
         </div>
     </section>
 
