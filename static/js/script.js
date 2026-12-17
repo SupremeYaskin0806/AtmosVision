@@ -30,6 +30,41 @@ function parseMarkdown(rawText) {
 
 document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
+    // 1B. RESPONSIVE NAVIGATION DRAWER
+    // ==========================================
+    const mainNavbar = document.getElementById('main-navbar');
+    const navToggleBtn = document.getElementById('nav-toggle-btn');
+
+    function setMobileNavOpen(open) {
+        if (!mainNavbar || !navToggleBtn) return;
+        mainNavbar.classList.toggle('is-open', open);
+        navToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    if (navToggleBtn && mainNavbar) {
+        navToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMobileNavOpen(!mainNavbar.classList.contains('is-open'));
+        });
+
+        mainNavbar.querySelectorAll('.nav-links a, .nav-buttons button, .nav-buttons a').forEach((item) => {
+            item.addEventListener('click', () => setMobileNavOpen(false));
+        });
+
+        document.addEventListener('click', (e) => {
+            if (mainNavbar.classList.contains('is-open') && !mainNavbar.contains(e.target)) {
+                setMobileNavOpen(false);
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 1120 && mainNavbar.classList.contains('is-open')) {
+                setMobileNavOpen(false);
+            }
+        });
+    }
+
+    // ==========================================
     // 2. COOKIE / STORAGE CONSENT & ANALYTICS
     // ==========================================
     const cookieBanner = document.getElementById('cookie-banner');
@@ -157,6 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
     const aiBtn = document.getElementById('ai-modal-btn');
     const navChatBtn = document.getElementById('nav-chat-btn');
+    const navChatCompactBtn = document.getElementById('nav-chat-compact-btn');
     const chatModal = document.getElementById('chat-modal');
     const closeChat = document.getElementById('close-chat');
     const modalChatForm = document.getElementById('modal-chat-form');
@@ -272,6 +308,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (aiBtn) aiBtn.addEventListener('click', () => openChatModal('general'));
     if (navChatBtn) navChatBtn.addEventListener('click', () => openChatModal('general'));
+    if (navChatCompactBtn) {
+        navChatCompactBtn.addEventListener('click', () => {
+            setMobileNavOpen(false);
+            openChatModal('general');
+        });
+    }
     if (closeChat && chatModal) {
         closeChat.addEventListener('click', () => {
             chatModal.style.display = 'none';
@@ -396,6 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
         markersLayer = L.layerGroup().addTo(map);
 
         setTimeout(() => map.invalidateSize(), 500);
+        window.addEventListener('resize', () => map.invalidateSize());
 
         const geoOptions = { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 };
 
@@ -559,14 +602,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const globeContainer = document.getElementById('globe-viz-container');
 
     if (globeContainer && typeof Globe !== 'undefined') {
-        const globeHeight = window.innerWidth <= 640 ? 420 : 580;
+        const getGlobeHeight = () => (window.innerWidth <= 640 ? 360 : 580);
         const world = Globe()(globeContainer)
             .globeImageUrl('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
             .bumpImageUrl('https://unpkg.com/three-globe/example/img/earth-topology.png')
             .backgroundImageUrl('https://unpkg.com/three-globe/example/img/night-sky.png')
             .showGraticules(true)
             .width(globeContainer.clientWidth)
-            .height(globeHeight)
+            .height(getGlobeHeight())
             .htmlElement((d) => {
                 const el = document.createElement('div');
                 el.className = 'globe-marker';
@@ -593,6 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
         window.addEventListener('resize', () => {
             if (globeContainer) {
                 world.width(globeContainer.clientWidth);
+                world.height(getGlobeHeight());
             }
         });
 
@@ -702,6 +746,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+            setMobileNavOpen(false);
             if (chatModal && chatModal.style.display === 'flex') {
                 chatModal.style.display = 'none';
             }
@@ -759,6 +804,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }).addTo(meshMap);
 
         setTimeout(() => meshMap.invalidateSize(), 500);
+        window.addEventListener('resize', () => meshMap.invalidateSize());
 
         const createPulseIcon = (color) => L.divIcon({
             className: 'mesh-node-icon',

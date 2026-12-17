@@ -48,21 +48,33 @@
     <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
 </head>
 <body>
-    <nav class="navbar">
-        <a href="#home" class="logo">
-            <img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="AtmosVision radar emblem" width="24" height="24">
-            <span>AtmosVision</span>
-        </a>
-        <ul class="nav-links">
-            <li><a href="#home">Forecast</a></li>
-            <li><a href="#radar">Radar &amp; Map</a></li>
-            <li><a href="#globe">3D Globe</a></li>
-            <li><a href="#services">Assistants</a></li>
-            <li><a href="#disaster-mesh">SOS Mesh</a></li>
-        </ul>
-        <div class="nav-buttons">
-            <button type="button" class="login-btn" id="login-btn">Register Device</button>
-            <button type="button" class="chat-btn" id="nav-chat-btn">Weather Chat</button>
+    <nav class="navbar" id="main-navbar" aria-label="Primary navigation">
+        <div class="nav-top-row">
+            <a href="#home" class="logo">
+                <img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="AtmosVision radar emblem" width="24" height="24">
+                <span>AtmosVision</span>
+            </a>
+            <div class="nav-mobile-actions">
+                <button type="button" class="chat-btn nav-chat-compact" id="nav-chat-compact-btn" aria-label="Open Weather Chat">Weather Chat</button>
+                <button type="button" class="nav-toggle" id="nav-toggle-btn" aria-expanded="false" aria-controls="primary-nav-menu" aria-label="Toggle navigation menu">
+                    <span class="nav-toggle-bar"></span>
+                    <span class="nav-toggle-bar"></span>
+                    <span class="nav-toggle-bar"></span>
+                </button>
+            </div>
+        </div>
+        <div class="nav-collapse" id="primary-nav-menu">
+            <ul class="nav-links">
+                <li><a href="#home">Forecast</a></li>
+                <li><a href="#radar">Radar &amp; Map</a></li>
+                <li><a href="#globe">3D Globe</a></li>
+                <li><a href="#services">Assistants</a></li>
+                <li><a href="#disaster-mesh">SOS Mesh</a></li>
+            </ul>
+            <div class="nav-buttons">
+                <button type="button" class="login-btn" id="login-btn">Register Device</button>
+                <button type="button" class="chat-btn" id="nav-chat-btn">Weather Chat</button>
+            </div>
         </div>
     </nav>
 
