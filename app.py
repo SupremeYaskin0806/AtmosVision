@@ -531,7 +531,7 @@ def analytics_summary():
         "events": _analytics_store["events"],
         "last_updated": _analytics_store.get("last_updated"),
     })
-
+m
 
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG", "false").lower() == "true")
