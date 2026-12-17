@@ -4,29 +4,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy Policy | AtmosVision</title>
+    <meta name="description" content="How AtmosVision processes weather lookups, chat queries, optional browser geolocation, local storage, and aggregate traffic counts.">
+    <link rel="canonical" href="{{ request.base_url }}">
+
+    <meta property="og:title" content="Privacy Policy | AtmosVision">
+    <meta property="og:description" content="Learn how AtmosVision handles weather queries, local storage, geolocation, and privacy-first analytics.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.base_url }}">
+    <meta property="og:image" content="{{ url_for('static', filename='images/og-image.png', _external=True) }}">
+    <meta property="og:image:alt" content="AtmosVision weather telemetry and radar preview card">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ url_for('static', filename='images/og-image.png', _external=True) }}">
+
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
 </head>
 <body>
     <nav class="navbar">
-        <a href="/" class="logo">AtmosVision</a>
+        <a href="/" class="logo">
+            <img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="AtmosVision radar emblem" width="24" height="24">
+            <span>AtmosVision</span>
+        </a>
         <ul class="nav-links">
             <li><a href="/#home">Forecast</a></li>
             <li><a href="/#radar">Radar &amp; Map</a></li>
             <li><a href="/#globe">3D Globe</a></li>
-            <li><a href="/#services">Services</a></li>
+            <li><a href="/#services">Assistants</a></li>
         </ul>
         <div class="nav-buttons">
-            <a href="/" class="nav-link-btn">Back to App</a>
+            <a href="/" class="nav-link-btn">Open Weather App</a>
         </div>
     </nav>
 
     <main class="legal-page">
         <article class="legal-container">
             <h1>Privacy Policy</h1>
-            <p class="legal-meta">Last updated: December 12, 2026</p>
+            <p class="legal-meta">Last updated: December 17, 2026</p>
 
             <section>
                 <h2>1. Overview</h2>
@@ -50,15 +66,15 @@
                 <h2>4. Third-Party Services</h2>
                 <p>To deliver live weather and map functionality, requests may be processed by the following external providers:</p>
                 <ul>
-                    <li><strong>OpenWeatherMap:</strong> Receives city names, coordinates, and map tile requests to return current weather telemetry and precipitation radar tiles.</li>
+                    <li><strong>OpenWeatherMap:</strong> Receives city names, coordinates, and map tile requests (proxied via our server) to return current weather telemetry and precipitation radar tiles.</li>
                     <li><strong>Groq API:</strong> Processes chat prompts and spatial weather questions to return formatted meteorological summaries. Do not submit sensitive personal, financial, or medical records into chat prompts.</li>
                     <li><strong>OpenStreetMap, Esri, and unpkg CDN:</strong> Provide base map tiles, globe textures, and front-end mapping libraries directly to your browser.</li>
                 </ul>
             </section>
 
-            <section>
-                <h2>5. Local Caching and Removal</h2>
-                <p>AtmosVision registers a browser Service Worker to cache core static assets (HTML, CSS, JavaScript, and icons) for offline resilience. You can clear your saved registration profile, cached assets, or location permissions at any time through your browser settings.</p>
+            <section id="cookies">
+                <h2>5. Cookies, Local Storage, and Traffic Analytics</h2>
+                <p>AtmosVision registers a browser Service Worker to cache core static assets (HTML, CSS, JavaScript, and icons) for offline resilience. When you accept analytics via the consent banner, the site records anonymous aggregate pageview and interaction counts (page path and event name without storing personal identifiers or IP addresses in analytics logs). You can decline analytics in the banner or clear browser storage at any time.</p>
             </section>
 
             <section>
@@ -67,6 +83,14 @@
             </section>
         </article>
     </main>
+
+    <div id="cookie-banner" class="cookie-banner" style="display: none;" role="region" aria-label="Cookie and storage preferences">
+        <p>AtmosVision uses local storage for offline caching, optional emergency profile details, and anonymous aggregate traffic counts. See our <a href="/privacy#cookies">Privacy Policy</a>.</p>
+        <div class="cookie-actions">
+            <button type="button" id="cookie-accept-btn" class="cookie-accept-btn">Accept</button>
+            <button type="button" id="cookie-decline-btn" class="cookie-decline-btn">Decline</button>
+        </div>
+    </div>
 
     <footer class="footer-section">
         <div class="footer-content">

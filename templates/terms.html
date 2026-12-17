@@ -4,29 +4,45 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Terms &amp; Conditions | AtmosVision</title>
+    <meta name="description" content="Terms and conditions governing use of AtmosVision weather lookups, radar maps, AI weather assistants, and the SOS routing simulation.">
+    <link rel="canonical" href="{{ request.base_url }}">
+
+    <meta property="og:title" content="Terms &amp; Conditions | AtmosVision">
+    <meta property="og:description" content="Read the terms of use and disclaimers for AtmosVision weather services and disaster routing simulations.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.base_url }}">
+    <meta property="og:image" content="{{ url_for('static', filename='images/og-image.png', _external=True) }}">
+    <meta property="og:image:alt" content="AtmosVision weather telemetry and radar preview card">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ url_for('static', filename='images/og-image.png', _external=True) }}">
+
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
 </head>
 <body>
     <nav class="navbar">
-        <a href="/" class="logo">AtmosVision</a>
+        <a href="/" class="logo">
+            <img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="AtmosVision radar emblem" width="24" height="24">
+            <span>AtmosVision</span>
+        </a>
         <ul class="nav-links">
             <li><a href="/#home">Forecast</a></li>
             <li><a href="/#radar">Radar &amp; Map</a></li>
             <li><a href="/#globe">3D Globe</a></li>
-            <li><a href="/#services">Services</a></li>
+            <li><a href="/#services">Assistants</a></li>
         </ul>
         <div class="nav-buttons">
-            <a href="/" class="nav-link-btn">Back to App</a>
+            <a href="/" class="nav-link-btn">Open Weather App</a>
         </div>
     </nav>
 
     <main class="legal-page">
         <article class="legal-container">
             <h1>Terms &amp; Conditions</h1>
-            <p class="legal-meta">Last updated: December 12, 2026</p>
+            <p class="legal-meta">Last updated: December 17, 2026</p>
 
             <section>
                 <h2>1. Acceptance of Terms</h2>
@@ -64,6 +80,14 @@
             </section>
         </article>
     </main>
+
+    <div id="cookie-banner" class="cookie-banner" style="display: none;" role="region" aria-label="Cookie and storage preferences">
+        <p>AtmosVision uses local storage for offline caching, optional emergency profile details, and anonymous aggregate traffic counts. See our <a href="/privacy#cookies">Privacy Policy</a>.</p>
+        <div class="cookie-actions">
+            <button type="button" id="cookie-accept-btn" class="cookie-accept-btn">Accept</button>
+            <button type="button" id="cookie-decline-btn" class="cookie-decline-btn">Decline</button>
+        </div>
+    </div>
 
     <footer class="footer-section">
         <div class="footer-content">

@@ -3,14 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AtmosVision | Live Weather, Radar &amp; Hazard Routing</title>
-    <meta name="description" content="Query live city weather, precipitation radar layers, a 3D coordinate globe, and specialized meteorological assistants.">
+    <title>AtmosVision | Live Weather, Radar Maps &amp; Hazard Routing</title>
+    <meta name="description" content="Check live city weather, inspect precipitation radar on a 2D map or 3D globe, consult specialized weather assistants, and run SOS coordinate simulations.">
+    <link rel="canonical" href="{{ request.base_url }}">
+
+    <meta property="og:title" content="AtmosVision | Live Weather, Radar Maps &amp; Hazard Routing">
+    <meta property="og:description" content="Check live city weather, inspect precipitation radar on a 2D map or 3D globe, and run local SOS coordinate simulations.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.base_url }}">
+    <meta property="og:image" content="{{ url_for('static', filename='images/og-image.png', _external=True) }}">
+    <meta property="og:image:alt" content="AtmosVision weather telemetry and radar preview card">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AtmosVision | Live Weather, Radar Maps &amp; Hazard Routing">
+    <meta name="twitter:description" content="Live OpenWeatherMap readings, precipitation radar layers, a 3D coordinate globe, and specialized weather assistants.">
+    <meta name="twitter:image" content="{{ url_for('static', filename='images/og-image.png', _external=True) }}">
 
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#0d1117">
 
@@ -23,12 +35,21 @@
             });
         }
     </script>
-    <script src="https://unpkg.com/globe.gl"></script>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    {% if ga_measurement_id %}
+    <script>
+        window.__GA_ID = "{{ ga_measurement_id }}";
+    </script>
+    {% endif %}
+    <script src="https://unpkg.com/globe.gl" defer></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
 </head>
 <body>
     <nav class="navbar">
-        <a href="#home" class="logo">AtmosVision</a>
+        <a href="#home" class="logo">
+            <img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="AtmosVision radar emblem" width="24" height="24">
+            <span>AtmosVision</span>
+        </a>
         <ul class="nav-links">
             <li><a href="#home">Forecast</a></li>
             <li><a href="#radar">Radar &amp; Map</a></li>
@@ -46,13 +67,15 @@
         <div class="hero-content">
             <h1 class="hero-title">Live Weather Telemetry, Radar Maps, and Hazard Routing</h1>
             <p class="hero-subtitle">Check current city conditions, inspect live precipitation layers on a 2D map or 3D globe, and run local SOS coordinate broadcasts.</p>
-            <button type="button" class="ai-btn" id="ai-modal-btn">Open Weather Assistant</button>
 
-            <div class="weather-widget">
-                <input type="text" id="city-input" placeholder="Enter city name (e.g., London, Tokyo, Hyderabad)..." aria-label="City name">
-                <button type="button" id="search-btn">Get Weather</button>
-                <div id="weather-result" class="weather-result"></div>
-            </div>
+            <form class="weather-widget" id="weather-search-form" novalidate>
+                <input type="text" name="website" id="hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <input type="text" id="city-input" maxlength="100" required placeholder="Enter city name (e.g., London, Tokyo, Hyderabad)..." aria-label="City name">
+                <button type="submit" id="search-btn">Get Weather</button>
+                <div id="weather-result" class="weather-result" role="status" aria-live="polite"></div>
+            </form>
+
+            <button type="button" class="secondary-hero-btn" id="ai-modal-btn">Open Weather Assistant</button>
         </div>
     </section>
 
@@ -63,14 +86,14 @@
 
                 <div class="map-controls">
                     <button type="button" id="btn-locate" title="Fly to My Location" aria-label="Fly to My Location">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Locate icon">
                             <circle cx="12" cy="12" r="3"></circle>
                             <path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path>
                             <circle cx="12" cy="12" r="8"></circle>
                         </svg>
                     </button>
                     <button type="button" id="btn-radar" title="Toggle Live Rain Radar" aria-label="Toggle Live Rain Radar">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Rain radar icon">
                             <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path>
                             <line x1="8" y1="16" x2="8" y2="21"></line>
                             <line x1="12" y1="18" x2="12" y2="22"></line>
@@ -79,7 +102,7 @@
                     </button>
                 </div>
 
-                <div id="interactive-map"></div>
+                <div id="interactive-map" aria-label="Interactive weather radar map"></div>
             </div>
 
             <div class="map-chat-container">
@@ -87,10 +110,10 @@
                     <h3>Map Intelligence</h3>
                 </div>
                 <div class="chat-history" id="map-chat-history"></div>
-                <div class="chat-input-area">
-                    <input type="text" id="map-chat-input" placeholder="Ask about a city or click anywhere on the map..." aria-label="Map query">
-                    <button type="button" id="map-send-btn">Ask</button>
-                </div>
+                <form class="chat-input-area" id="map-chat-form" novalidate>
+                    <input type="text" id="map-chat-input" maxlength="1000" required placeholder="Ask about a city or click anywhere on the map..." aria-label="Map query">
+                    <button type="submit" id="map-send-btn">Ask</button>
+                </form>
             </div>
         </div>
     </section>
@@ -98,7 +121,7 @@
     <section class="globe-section" id="globe">
         <h2>3D Global Weather Explorer</h2>
         <p>Rotate the globe and click any coordinate on the latitude/longitude grid to inspect current atmospheric conditions.</p>
-        <div id="globe-viz-container"></div>
+        <div id="globe-viz-container" aria-label="Interactive 3D weather globe"></div>
     </section>
 
     <section class="services-section" id="services">
@@ -139,10 +162,10 @@
                 <button type="button" id="close-chat" aria-label="Close chat">&times;</button>
             </div>
             <div class="chat-history" id="chat-history"></div>
-            <div class="chat-input-area">
-                <input type="text" id="chat-input" placeholder="Ask about the weather..." aria-label="Chat message">
-                <button type="button" id="send-chat">Send</button>
-            </div>
+            <form class="chat-input-area" id="modal-chat-form" novalidate>
+                <input type="text" id="chat-input" maxlength="1500" required placeholder="Ask about the weather..." aria-label="Chat message">
+                <button type="submit" id="send-chat">Send</button>
+            </form>
         </div>
     </div>
 
@@ -152,7 +175,7 @@
             <p>AtmosVision combines live OpenWeatherMap readings, precipitation radar overlays, a 3D coordinate globe, and focused weather assistants in one workspace. Each tool is designed to answer practical atmospheric and route questions without clutter.</p>
         </div>
         <div class="about-video">
-            <video autoplay loop muted playsinline>
+            <video autoplay loop muted playsinline preload="metadata" aria-label="Background atmospheric clouds and weather motion video">
                 <source src="{{ url_for('static', filename='videos/nature.mp4') }}" type="video/mp4">
             </video>
         </div>
@@ -178,19 +201,29 @@
             </div>
 
             <div class="disaster-map-wrapper">
-                <div id="disaster-map"></div>
+                <div id="disaster-map" aria-label="Simulated disaster mesh node map"></div>
             </div>
         </div>
     </section>
 
     <div id="login-modal" class="login-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
-        <div class="login-modal-card">
+        <form class="login-modal-card" id="login-form" novalidate>
             <h3 id="login-modal-title">Device Registration</h3>
             <p class="login-modal-note">Saved locally in your browser for SOS simulation payloads.</p>
-            <input type="email" id="user-email" placeholder="Email Address" aria-label="Email Address">
-            <input type="tel" id="user-phone" placeholder="Phone Number" aria-label="Phone Number">
-            <button type="button" id="save-login-btn" class="save-login-btn">Save Credentials</button>
+            <input type="text" name="website" id="login-hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <input type="email" id="user-email" required maxlength="120" placeholder="Email Address" aria-label="Email Address">
+            <input type="tel" id="user-phone" required maxlength="24" placeholder="Phone Number (e.g., +91 9876543210)" aria-label="Phone Number">
+            <div id="login-error" class="login-error" role="alert"></div>
+            <button type="submit" id="save-login-btn" class="save-login-btn">Save Credentials</button>
             <button type="button" id="close-login-btn" class="close-login-btn">Cancel</button>
+        </form>
+    </div>
+
+    <div id="cookie-banner" class="cookie-banner" style="display: none;" role="region" aria-label="Cookie and storage preferences">
+        <p>AtmosVision uses local storage for offline caching, optional emergency profile details, and anonymous aggregate traffic counts. See our <a href="/privacy#cookies">Privacy Policy</a>.</p>
+        <div class="cookie-actions">
+            <button type="button" id="cookie-accept-btn" class="cookie-accept-btn">Accept</button>
+            <button type="button" id="cookie-decline-btn" class="cookie-decline-btn">Decline</button>
         </div>
     </div>
 
@@ -205,7 +238,5 @@
             <p><a href="/privacy">Privacy Policy</a> | <a href="/terms">Terms &amp; Conditions</a></p>
         </div>
     </footer>
-
-    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 </body>
 </html>

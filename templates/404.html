@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page Not Found (404) | AtmosVision</title>
+    <meta name="description" content="The requested AtmosVision page could not be found. Return to live weather forecasts, radar maps, and hazard tools.">
+    <meta name="robots" content="noindex, follow">
+    <link rel="canonical" href="{{ request.base_url }}">
+
+    <meta property="og:title" content="Page Not Found | AtmosVision">
+    <meta property="og:description" content="The requested AtmosVision page could not be found.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ request.base_url }}">
+    <meta property="og:image" content="{{ url_for('static', filename='images/og-image.png', _external=True) }}">
+    <meta property="og:image:alt" content="AtmosVision weather telemetry and radar preview card">
+
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/script.js') }}" defer></script>
+</head>
+<body>
+    <nav class="navbar">
+        <a href="/" class="logo">
+            <img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="AtmosVision radar emblem" width="24" height="24">
+            <span>AtmosVision</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="/#home">Forecast</a></li>
+            <li><a href="/#radar">Radar &amp; Map</a></li>
+            <li><a href="/#globe">3D Globe</a></li>
+            <li><a href="/#services">Assistants</a></li>
+        </ul>
+        <div class="nav-buttons">
+            <a href="/" class="nav-link-btn">Open Weather App</a>
+        </div>
+    </nav>
+
+    <main class="error-404-section">
+        <div class="error-404-card">
+            <span class="error-404-code">404</span>
+            <h1>Page Not Found</h1>
+            <p>The URL you requested does not exist or may have moved. Use the button below to return to the live weather dashboard.</p>
+            <a href="/" class="primary-cta-link">Return to Weather Dashboard</a>
+        </div>
+    </main>
+
+    <div id="cookie-banner" class="cookie-banner" style="display: none;" role="region" aria-label="Cookie and storage preferences">
+        <p>AtmosVision uses local storage for offline caching, optional emergency profile details, and anonymous aggregate traffic counts. See our <a href="/privacy#cookies">Privacy Policy</a>.</p>
+        <div class="cookie-actions">
+            <button type="button" id="cookie-accept-btn" class="cookie-accept-btn">Accept</button>
+            <button type="button" id="cookie-decline-btn" class="cookie-decline-btn">Decline</button>
+        </div>
+    </div>
+
+    <footer class="footer-section">
+        <div class="footer-content">
+            <h2>AtmosVision</h2>
+            <p>Email: <a href="mailto:support@atmosvision.com">support@atmosvision.com</a></p>
+        </div>
+        <div class="footer-extras">
+            <p>&copy; 2026 AtmosVision. All rights reserved.</p>
+            <p><a href="/privacy">Privacy Policy</a> | <a href="/terms">Terms &amp; Conditions</a></p>
+        </div>
+    </footer>
+</body>
+</html>

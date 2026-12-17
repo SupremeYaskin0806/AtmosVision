@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atmosvision-v4';
+const CACHE_NAME = 'atmosvision-v5';
 const STATIC_ASSETS = [
     '/',
     '/privacy',

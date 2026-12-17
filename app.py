@@ -1,52 +1,155 @@
-from flask import Flask, Response, jsonify, render_template, request, send_from_directory
-from groq import Groq
+from collections import defaultdict, deque
+from datetime import datetime, timezone
+from flask import Flask, Response, jsonify, redirect, render_template, request, send_from_directory
+from groq import AuthenticationError, Groq
 from dotenv import load_dotenv
 import json
 import os
 import re
+import time
 import requests
 
 load_dotenv()
 
 app = Flask(__name__)
 
-# --- API KEYS ---
+# --- CONFIGURATION ---
 WEATHER_API_KEY = os.environ.get("WEATHER_API_KEY")
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+GA_MEASUREMENT_ID = os.environ.get("GA_MEASUREMENT_ID", "").strip()
+FORCE_HTTPS = os.environ.get("FORCE_HTTPS", "true").lower() == "true"
+ANALYTICS_FILE = os.path.join(app.root_path, "analytics_data.json")
+
 client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
+# --- IN-MEMORY RATE LIMITER & ANALYTICS ---
+RATE_WINDOW_SECONDS = 60
+RATE_LIMITS = {
+    "weather": 40,
+    "chat": 30,
+    "map_chat": 30,
+    "analytics": 60,
+}
+_rate_buckets = defaultdict(deque)
+_analytics_store = {"total_pageviews": 0, "paths": {}, "events": {}}
+
+
+def _load_analytics_store():
+    if os.path.exists(ANALYTICS_FILE):
+        try:
+            with open(ANALYTICS_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    _analytics_store["total_pageviews"] = int(data.get("total_pageviews", 0))
+                    _analytics_store["paths"] = dict(data.get("paths", {}))
+                    _analytics_store["events"] = dict(data.get("events", {}))
+        except (OSError, ValueError, TypeError):
+            pass
+
+
+def _save_analytics_store():
+    try:
+        with open(ANALYTICS_FILE, "w", encoding="utf-8") as f:
+            json.dump(_analytics_store, f, indent=2)
+    except OSError:
+        # Ignore write errors on read-only serverless filesystems
+        pass
+
+
+_load_analytics_store()
+
+
+def _client_ip() -> str:
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.remote_addr or "unknown"
+
+
+def _is_rate_limited(bucket: str) -> bool:
+    limit = RATE_LIMITS.get(bucket, 40)
+    now = time.monotonic()
+    dq = _rate_buckets[(bucket, _client_ip())]
+    while dq and now - dq[0] > RATE_WINDOW_SECONDS:
+        dq.popleft()
+    if len(dq) >= limit:
+        return True
+    dq.append(now)
+    return False
+
+
+def _is_honeypot_triggered(val) -> bool:
+    return bool(val and str(val).strip())
+
+
 # ----------------------------------------------------
-# 1. SPECIALIZED SYSTEM PROMPTS FOR SERVICES
+# 1. SECURITY HEADERS, HTTPS REDIRECT & TEMPLATE CONTEXT
+# ----------------------------------------------------
+@app.before_request
+def enforce_https():
+    if not FORCE_HTTPS:
+        return None
+    host = (request.host or "").split(":")[0].lower()
+    if host in ("localhost", "127.0.0.1", "::1", ""):
+        return None
+    proto = request.headers.get("X-Forwarded-Proto", "").lower()
+    if proto == "http" or (not request.is_secure and proto != "https"):
+        return redirect(request.url.replace("http://", "https://", 1), code=301)
+    return None
+
+
+@app.after_request
+def add_security_headers(response):
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    proto = request.headers.get("X-Forwarded-Proto", "").lower()
+    if request.is_secure or proto == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if request.path.startswith("/static/"):
+        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    return response
+
+
+@app.context_processor
+def inject_globals():
+    return {
+        "ga_measurement_id": GA_MEASUREMENT_ID,
+    }
+
+
+# ----------------------------------------------------
+# 2. SPECIALIZED SYSTEM PROMPTS FOR SERVICES
 # ----------------------------------------------------
 NO_FLUFF_RULE = " Be direct, accurate, and concise. Do not use emojis or em dashes."
 
 SERVICE_PROMPTS = {
-    'general': (
+    "general": (
         "You are AtmosVision, a meteorological assistant. "
         "Provide concise, accurate weather and climate insights. Use bolding for emphasis."
         + NO_FLUFF_RULE
     ),
-    'srv-trip': (
+    "srv-trip": (
         "You are AtmosVision's Trip & Route Optimizer. "
         "Evaluate road hazards, severe weather risks, and safe transit corridors. "
         "Keep it to 2-3 short bullet points." + NO_FLUFF_RULE
     ),
-    'srv-agri': (
+    "srv-agri": (
         "You are AtmosVision's Agri-Weather Intelligence agent. "
         "Provide brief agricultural forecasts covering soil moisture and pest risks based on weather. "
         "Keep it to 2-3 short bullet points." + NO_FLUFF_RULE
     ),
-    'srv-event': (
+    "srv-event": (
         "You are AtmosVision's Event Risk Management agent. "
         "Assess rain probabilities and wind gust risks for outdoor events. "
         "Keep it to 2-3 short bullet points." + NO_FLUFF_RULE
     ),
-    'srv-aero': (
+    "srv-aero": (
         "You are AtmosVision's Aviation & Marine Advisor. "
         "Analyze cloud ceilings, visibility, and wind shear. "
         "Keep it to 2-3 short bullet points." + NO_FLUFF_RULE
     ),
-    'srv-disaster': (
+    "srv-disaster": (
         "You are AtmosVision's Disaster & Hazard Alert agent. "
         "Assess severe weather risks, geological hazards (such as floods or severe storms), "
         "and provide urgent safety alerts and official emergency guidelines for the user's location. "
@@ -54,8 +157,9 @@ SERVICE_PROMPTS = {
     ),
 }
 
-ALLOWED_WEATHER_TYPES = {'sunny', 'rainy', 'cloudy', 'snowy', 'windy', 'thunderstorm'}
-COORD_PATTERN = re.compile(r'Latitude\s+(-?\d+(?:\.\d+)?)\s*,\s*Longitude\s+(-?\d+(?:\.\d+)?)', re.IGNORECASE)
+ALLOWED_WEATHER_TYPES = {"sunny", "rainy", "cloudy", "snowy", "windy", "thunderstorm"}
+COORD_PATTERN = re.compile(r"Latitude\s+(-?\d+(?:\.\d+)?)\s*,\s*Longitude\s+(-?\d+(?:\.\d+)?)", re.IGNORECASE)
+CITY_PATTERN = re.compile(r"^[A-Za-z0-9\s,.\-'()]{1,100}$")
 
 
 def _fetch_live_weather_by_coords(lat: float, lon: float) -> str:
@@ -65,19 +169,19 @@ def _fetch_live_weather_by_coords(lat: float, lon: float) -> str:
     try:
         resp = requests.get(
             "https://api.openweathermap.org/data/2.5/weather",
-            params={'lat': lat, 'lon': lon, 'appid': WEATHER_API_KEY, 'units': 'metric'},
+            params={"lat": lat, "lon": lon, "appid": WEATHER_API_KEY, "units": "metric"},
             timeout=6,
         )
         if resp.status_code != 200:
             return ""
         d = resp.json()
-        name = d.get('name') or 'Open Ocean / Unincorporated Area'
-        country = (d.get('sys') or {}).get('country', '')
-        loc_label = f"{name}, {country}".strip(', ')
-        main = d.get('main') or {}
-        wind = d.get('wind') or {}
-        clouds = d.get('clouds') or {}
-        weather_desc = ((d.get('weather') or [{}])[0]).get('description', 'Unknown').title()
+        name = d.get("name") or "Open Ocean / Unincorporated Area"
+        country = (d.get("sys") or {}).get("country", "")
+        loc_label = f"{name}, {country}".strip(", ")
+        main = d.get("main") or {}
+        wind = d.get("wind") or {}
+        clouds = d.get("clouds") or {}
+        weather_desc = ((d.get("weather") or [{}])[0]).get("description", "Unknown").title()
         return (
             f"\nLive OpenWeatherMap telemetry for ({lat:.4f}, {lon:.4f}): "
             f"Place={loc_label}; Temp={main.get('temp')}C; "
@@ -90,154 +194,228 @@ def _fetch_live_weather_by_coords(lat: float, lon: float) -> str:
 
 
 # ----------------------------------------------------
-# 2. PAGE & STATIC ROUTES
+# 3. PAGE, SEO & STATIC ROUTES
 # ----------------------------------------------------
-@app.route('/')
+@app.route("/")
 def home():
-    return render_template('index.html')
+    return render_template("index.html")
 
 
-@app.route('/privacy')
+@app.route("/privacy")
 def privacy():
-    return render_template('privacy.html')
+    return render_template("privacy.html")
 
 
-@app.route('/terms')
+@app.route("/terms")
 def terms():
-    return render_template('terms.html')
+    return render_template("terms.html")
 
 
-@app.route('/favicon.ico')
+@app.route("/robots.txt")
+def robots_txt():
+    base_url = request.url_root.rstrip("/")
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Allow: /privacy\n"
+        "Allow: /terms\n"
+        "Disallow: /chat\n"
+        "Disallow: /map_chat\n"
+        "Disallow: /get_weather\n"
+        "Disallow: /radar_tile/\n"
+        "Disallow: /analytics\n"
+        f"Sitemap: {base_url}/sitemap.xml\n"
+    )
+    return Response(content, mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap_xml():
+    base_url = request.url_root.rstrip("/")
+    lastmod = "2026-12-17"
+    pages = [
+        (f"{base_url}/", "daily", "1.0"),
+        (f"{base_url}/privacy", "monthly", "0.4"),
+        (f"{base_url}/terms", "monthly", "0.4"),
+    ]
+    urls_xml = "\n".join(
+        f"  <url>\n"
+        f"    <loc>{loc}</loc>\n"
+        f"    <lastmod>{lastmod}</lastmod>\n"
+        f"    <changefreq>{freq}</changefreq>\n"
+        f"    <priority>{prio}</priority>\n"
+        f"  </url>"
+        for loc, freq, prio in pages
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{urls_xml}\n"
+        "</urlset>\n"
+    )
+    return Response(xml, mimetype="application/xml")
+
+
+@app.route("/favicon.ico")
 def favicon():
     return send_from_directory(
-        os.path.join(app.root_path, 'static', 'images'),
-        'favicon.ico',
-        mimetype='image/vnd.microsoft.icon',
+        os.path.join(app.root_path, "static", "images"),
+        "favicon.ico",
+        mimetype="image/vnd.microsoft.icon",
     )
 
 
-@app.route('/manifest.json')
+@app.route("/manifest.json")
 def manifest():
-    return send_from_directory('static', 'manifest.json')
+    return send_from_directory("static", "manifest.json")
 
 
-@app.route('/sw.js')
+@app.route("/sw.js")
 def service_worker():
-    return send_from_directory('static', 'sw.js')
+    return send_from_directory("static", "sw.js")
+
+
+@app.errorhandler(404)
+def page_not_found(_err):
+    return render_template("404.html"), 404
 
 
 # ----------------------------------------------------
-# 3. WEATHER, RADAR & CHAT API ROUTES
+# 4. WEATHER, RADAR, ANALYTICS & CHAT API ROUTES
 # ----------------------------------------------------
-@app.route('/get_weather', methods=['POST'])
+@app.route("/get_weather", methods=["POST"])
 def get_weather():
-    city = (request.form.get('city') or '').strip()
+    if _is_rate_limited("weather"):
+        return jsonify({"error": "Too many weather requests. Please wait a minute."}), 429
+    if _is_honeypot_triggered(request.form.get("website")):
+        return jsonify({"error": "Invalid request."}), 400
+
+    city = (request.form.get("city") or "").strip()
     if not city:
-        return jsonify({'error': 'City is required.'}), 400
+        return jsonify({"error": "City is required."}), 400
+    if len(city) > 100 or not CITY_PATTERN.match(city):
+        return jsonify({"error": "Enter a valid city name (letters, spaces, commas, or hyphens)."}), 400
     if not WEATHER_API_KEY:
-        return jsonify({'error': 'Weather API key is not configured.'}), 503
+        return jsonify({"error": "Weather API key is not configured."}), 503
 
     try:
         response = requests.get(
             "https://api.openweathermap.org/data/2.5/weather",
-            params={'q': city, 'appid': WEATHER_API_KEY, 'units': 'metric'},
+            params={"q": city, "appid": WEATHER_API_KEY, "units": "metric"},
             timeout=10,
         )
     except requests.RequestException:
-        return jsonify({'error': 'Unable to reach the weather provider right now.'}), 502
+        return jsonify({"error": "Unable to reach the weather provider right now."}), 502
 
     if response.status_code == 200:
         data = response.json()
         return jsonify({
-            'city': data['name'],
-            'country': data.get('sys', {}).get('country', ''),
-            'temperature': data['main']['temp'],
-            'description': data['weather'][0]['description'].title(),
-            'humidity': data['main']['humidity'],
-            'wind_speed': data['wind']['speed'],
+            "city": data["name"],
+            "country": data.get("sys", {}).get("country", ""),
+            "temperature": data["main"]["temp"],
+            "description": data["weather"][0]["description"].title(),
+            "humidity": data["main"]["humidity"],
+            "wind_speed": data["wind"]["speed"],
         })
 
     if response.status_code == 404:
-        return jsonify({'error': 'City not found. Check the spelling and try again.'}), 404
-    return jsonify({'error': 'Weather provider returned an error.'}), 502
+        return jsonify({"error": "City not found. Check the spelling and try again."}), 404
+    return jsonify({"error": "Weather provider returned an error."}), 502
 
 
-@app.route('/radar_tile/<int:z>/<int:x>/<int:y>.png')
+@app.route("/radar_tile/<int:z>/<int:x>/<int:y>.png")
 def radar_tile(z, x, y):
     if z < 0 or z > 18:
-        return jsonify({'error': 'Invalid zoom level.'}), 400
+        return jsonify({"error": "Invalid zoom level."}), 400
     max_coord = 1 << z
     if x < 0 or x >= max_coord or y < 0 or y >= max_coord:
-        return jsonify({'error': 'Invalid tile coordinates.'}), 400
+        return jsonify({"error": "Invalid tile coordinates."}), 400
     if not WEATHER_API_KEY:
         return Response(status=204)
 
     try:
         resp = requests.get(
             f"https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png",
-            params={'appid': WEATHER_API_KEY},
+            params={"appid": WEATHER_API_KEY},
             timeout=10,
         )
         if resp.status_code == 200:
             return Response(
                 resp.content,
                 status=200,
-                mimetype='image/png',
-                headers={'Cache-Control': 'public, max-age=300'},
+                mimetype="image/png",
+                headers={"Cache-Control": "public, max-age=300"},
             )
         return Response(status=resp.status_code)
     except requests.RequestException:
         return Response(status=502)
 
 
-@app.route('/chat', methods=['POST'])
+@app.route("/chat", methods=["POST"])
 def chat():
+    if _is_rate_limited("chat"):
+        return jsonify({"error": "Too many messages sent. Please wait a minute."}), 429
+
     payload = request.get_json(silent=True) or {}
-    user_message = (payload.get('message') or '').strip()
-    service_type = payload.get('service', 'general')
-    raw_history = payload.get('history', [])
+    if _is_honeypot_triggered(payload.get("website")):
+        return jsonify({"error": "Invalid request."}), 400
+
+    user_message = (payload.get("message") or "").strip()
+    service_type = payload.get("service", "general")
+    raw_history = payload.get("history", [])
 
     if not user_message:
-        return jsonify({'error': 'Message is required.'}), 400
+        return jsonify({"error": "Message is required."}), 400
+    if len(user_message) > 1500:
+        return jsonify({"error": "Message is too long (maximum 1500 characters)."}), 400
     if not client:
-        return jsonify({'error': 'AI service is not configured.'}), 503
+        return jsonify({"error": "AI service is not configured."}), 503
 
-    system_prompt = SERVICE_PROMPTS.get(service_type, SERVICE_PROMPTS['general'])
+    system_prompt = SERVICE_PROMPTS.get(service_type, SERVICE_PROMPTS["general"])
     messages = [{"role": "system", "content": system_prompt}]
 
     if isinstance(raw_history, list):
         for msg in raw_history[-20:]:
             if (
                 isinstance(msg, dict)
-                and msg.get('role') in ('user', 'assistant')
-                and isinstance(msg.get('content'), str)
-                and msg['content'].strip()
+                and msg.get("role") in ("user", "assistant")
+                and isinstance(msg.get("content"), str)
+                and msg["content"].strip()
             ):
-                messages.append({"role": msg['role'], "content": msg['content']})
+                messages.append({"role": msg["role"], "content": msg["content"][:1500]})
 
     messages.append({"role": "user", "content": user_message})
 
     try:
         response = client.chat.completions.create(
-            model='openai/gpt-oss-120b',
+            model="openai/gpt-oss-120b",
             messages=messages,
         )
-        reply = response.choices[0].message.content or ''
-        return jsonify({'reply': reply})
+        reply = response.choices[0].message.content or ""
+        return jsonify({"reply": reply})
+    except AuthenticationError:
+        return jsonify({"error": "AI service authentication failed. Update GROQ_API_KEY in .env and restart the server."}), 503
     except Exception as e:
         print(f"Chat AI Error: {e}")
-        return jsonify({'error': 'Unable to reach meteorological AI servers right now.'}), 500
+        return jsonify({"error": "Unable to reach meteorological AI servers right now."}), 500
 
 
-@app.route('/map_chat', methods=['POST'])
+@app.route("/map_chat", methods=["POST"])
 def map_chat():
-    payload = request.get_json(silent=True) or {}
-    user_message = (payload.get('message') or '').strip()
+    if _is_rate_limited("map_chat"):
+        return jsonify({"error": "Too many map queries. Please wait a minute."}), 429
 
+    payload = request.get_json(silent=True) or {}
+    if _is_honeypot_triggered(payload.get("website")):
+        return jsonify({"error": "Invalid request."}), 400
+
+    user_message = (payload.get("message") or "").strip()
     if not user_message:
-        return jsonify({'error': 'Message is required.'}), 400
+        return jsonify({"error": "Message is required."}), 400
+    if len(user_message) > 1000:
+        return jsonify({"error": "Query is too long (maximum 1000 characters)."}), 400
     if not client:
-        return jsonify({'error': 'AI service is not configured.'}), 503
+        return jsonify({"error": "AI service is not configured."}), 503
 
     telemetry_note = ""
     coord_match = COORD_PATTERN.search(user_message)
@@ -277,47 +455,83 @@ You MUST output a valid JSON object containing exactly these keys:
 
     try:
         response = client.chat.completions.create(
-            model='openai/gpt-oss-120b',
+            model="openai/gpt-oss-120b",
             messages=[
                 {"role": "system", "content": system_instruction},
                 {"role": "user", "content": enriched_prompt},
             ],
             response_format={"type": "json_object"},
         )
-        raw_content = response.choices[0].message.content or '{}'
+        raw_content = response.choices[0].message.content or "{}"
         parsed = json.loads(raw_content)
 
-        weather_type = str(parsed.get('weather_type', 'cloudy')).lower().strip()
+        weather_type = str(parsed.get("weather_type", "cloudy")).lower().strip()
         if weather_type not in ALLOWED_WEATHER_TYPES:
-            weather_type = 'cloudy'
+            weather_type = "cloudy"
 
         try:
-            target_lat = float(parsed['target_lat']) if parsed.get('target_lat') is not None else None
-            target_lon = float(parsed['target_lon']) if parsed.get('target_lon') is not None else None
+            target_lat = float(parsed["target_lat"]) if parsed.get("target_lat") is not None else None
+            target_lon = float(parsed["target_lon"]) if parsed.get("target_lon") is not None else None
         except (TypeError, ValueError):
             target_lat, target_lon = None, None
 
         try:
-            zoom_level = max(2, min(18, int(parsed.get('zoom_level', 11))))
+            zoom_level = max(2, min(18, int(parsed.get("zoom_level", 11))))
         except (TypeError, ValueError):
             zoom_level = 11
 
         result = {
-            'text_reply': str(parsed.get('text_reply') or 'No meteorological summary returned.'),
-            'update_map': bool(parsed.get('update_map', False)) and target_lat is not None and target_lon is not None,
-            'target_lat': target_lat,
-            'target_lon': target_lon,
-            'zoom_level': zoom_level,
-            'location_name': str(parsed.get('location_name') or 'Requested Location'),
-            'weather_type': weather_type,
-            'temperature': str(parsed.get('temperature') or 'N/A'),
-            'condition_summary': str(parsed.get('condition_summary') or 'Unavailable'),
+            "text_reply": str(parsed.get("text_reply") or "No meteorological summary returned."),
+            "update_map": bool(parsed.get("update_map", False)) and target_lat is not None and target_lon is not None,
+            "target_lat": target_lat,
+            "target_lon": target_lon,
+            "zoom_level": zoom_level,
+            "location_name": str(parsed.get("location_name") or "Requested Location"),
+            "weather_type": weather_type,
+            "temperature": str(parsed.get("temperature") or "N/A"),
+            "condition_summary": str(parsed.get("condition_summary") or "Unavailable"),
         }
         return jsonify(result)
+    except AuthenticationError:
+        return jsonify({"error": "AI service authentication failed. Update GROQ_API_KEY in .env and restart the server."}), 503
     except Exception as e:
         print(f"Map AI Error: {e}")
-        return jsonify({'error': 'Failed to process spatial data.'}), 500
+        return jsonify({"error": "Failed to process spatial data."}), 500
 
 
-if __name__ == '__main__':
-    app.run(debug=os.environ.get('FLASK_DEBUG', 'false').lower() == 'true')
+@app.route("/analytics", methods=["POST"])
+def record_analytics():
+    if _is_rate_limited("analytics"):
+        return Response(status=429)
+
+    payload = request.get_json(silent=True) or {}
+    if _is_honeypot_triggered(payload.get("website")):
+        return Response(status=400)
+
+    raw_path = str(payload.get("path") or "/")[:100]
+    path = raw_path if raw_path.startswith("/") else "/"
+    event = re.sub(r"[^a-zA-Z0-9_\-]", "", str(payload.get("event") or "pageview"))[:40] or "pageview"
+
+    if event == "pageview":
+        _analytics_store["total_pageviews"] += 1
+        _analytics_store["paths"][path] = _analytics_store["paths"].get(path, 0) + 1
+    else:
+        _analytics_store["events"][event] = _analytics_store["events"].get(event, 0) + 1
+
+    _analytics_store["last_updated"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    _save_analytics_store()
+    return jsonify({"status": "ok"}), 202
+
+
+@app.route("/analytics/summary")
+def analytics_summary():
+    return jsonify({
+        "total_pageviews": _analytics_store["total_pageviews"],
+        "paths": _analytics_store["paths"],
+        "events": _analytics_store["events"],
+        "last_updated": _analytics_store.get("last_updated"),
+    })
+
+
+if __name__ == "__main__":
+    app.run(debug=os.environ.get("FLASK_DEBUG", "false").lower() == "true")

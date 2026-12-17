@@ -7,13 +7,22 @@
 
 body {
     background-color: #f4f7f6;
-    color: #222;
+    color: #1f2933;
     scroll-behavior: smooth;
     padding-top: 76px;
 }
 
 section {
     scroll-margin-top: 84px;
+}
+
+.hp-field {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* ==========================================
@@ -36,9 +45,12 @@ section {
 
 .logo {
     flex: 1;
-    font-size: 1.6rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.5rem;
     font-weight: 700;
-    color: #4facfe;
+    color: #7cc4ff;
     white-space: nowrap;
     text-decoration: none;
 }
@@ -57,14 +69,14 @@ section {
 }
 
 .nav-links a {
-    color: #e6edf3;
+    color: #eef2f6;
     text-decoration: none;
     transition: color 0.2s ease;
     font-size: 0.95rem;
 }
 
 .nav-links a:hover {
-    color: #4facfe;
+    color: #7cc4ff;
 }
 
 .nav-buttons {
@@ -90,7 +102,7 @@ section {
 .login-btn {
     background-color: transparent;
     color: #ffffff;
-    border: 1px solid #6c7a86;
+    border: 1px solid #8c9aa6;
 }
 
 .login-btn:hover {
@@ -98,35 +110,37 @@ section {
 }
 
 .login-btn.is-registered {
-    border-color: #2ea043;
-    background-color: #2ea043;
+    border-color: #1f7a34;
+    background-color: #1f7a34;
     color: #ffffff;
 }
 
 .chat-btn,
 .nav-link-btn {
-    background-color: #1f6feb;
+    background-color: #185abc;
     color: #ffffff;
-    border: 1px solid #1f6feb;
+    border: 1px solid #185abc;
 }
 
 .chat-btn:hover,
 .nav-link-btn:hover {
-    background-color: #388bfd;
-    border-color: #388bfd;
+    background-color: #154b9e;
+    border-color: #154b9e;
 }
 
 /* ==========================================
-   Hero Section
+   Hero Section (Solid Dark Overlay - No Gradients)
 ========================================== */
 .hero-section {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 6rem 5%;
-    min-height: 78vh;
-    background-image: linear-gradient(rgba(13, 17, 23, 0.72), rgba(13, 17, 23, 0.72)), url('../images/snow.jpg');
+    padding: 5.5rem 5%;
+    min-height: 76vh;
+    background-color: #131c24;
+    background-image: url('../images/snow.jpg');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -134,7 +148,17 @@ section {
     text-align: center;
 }
 
+.hero-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: rgba(13, 17, 23, 0.74);
+    z-index: 0;
+}
+
 .hero-content {
+    position: relative;
+    z-index: 1;
     max-width: 820px;
     width: 100%;
     display: flex;
@@ -143,93 +167,97 @@ section {
 }
 
 .hero-title {
-    font-size: 2.6rem;
+    font-size: 2.5rem;
     line-height: 1.2;
     margin-bottom: 1rem;
     font-weight: 700;
+    color: #ffffff;
 }
 
 .hero-subtitle {
     font-size: 1.1rem;
     line-height: 1.6;
-    margin-bottom: 1.75rem;
-    color: #d0d7de;
+    margin-bottom: 2rem;
+    color: #e1e7ed;
     max-width: 680px;
 }
 
-.ai-btn {
-    background-color: #1f6feb;
-    color: #ffffff;
-    padding: 0.85rem 1.75rem;
-    border: none;
-    border-radius: 5px;
-    font-size: 1rem;
-    font-weight: 600;
-    cursor: pointer;
-    margin-bottom: 2rem;
-    transition: background-color 0.2s ease;
-}
-
-.ai-btn:hover {
-    background-color: #388bfd;
-}
-
-/* Weather Widget */
+/* Primary Hero CTA: Weather Widget */
 .weather-widget {
-    background: rgba(255, 255, 255, 0.96);
+    position: relative;
+    background: #ffffff;
     padding: 1.25rem;
     border-radius: 6px;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
-    color: #222;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    color: #1f2933;
     width: 100%;
     max-width: 620px;
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
+    margin-bottom: 1.5rem;
 }
 
-.weather-widget input {
+.weather-widget input[type="text"] {
     flex: 1;
     min-width: 220px;
     padding: 0.85rem 1rem;
-    border: 1px solid #c5cdd4;
+    border: 1px solid #9aa5b1;
     border-radius: 4px;
     font-size: 1rem;
+    color: #1f2933;
     outline: none;
 }
 
-.weather-widget input:focus {
-    border-color: #1f6feb;
+.weather-widget input[type="text"]:focus {
+    border-color: #185abc;
 }
 
 .weather-widget button {
-    padding: 0.85rem 1.4rem;
-    background: #1a252c;
+    padding: 0.85rem 1.5rem;
+    background: #185abc;
     color: #ffffff;
     border: none;
     border-radius: 4px;
     cursor: pointer;
     transition: background-color 0.2s ease;
-    font-size: 0.95rem;
+    font-size: 0.98rem;
     font-weight: 600;
 }
 
 .weather-widget button:hover {
-    background: #2c3e4a;
+    background: #154b9e;
+}
+
+.secondary-hero-btn {
+    background-color: rgba(26, 37, 44, 0.85);
+    color: #ffffff;
+    padding: 0.75rem 1.4rem;
+    border: 1px solid #8c9aa6;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.secondary-hero-btn:hover {
+    background-color: #1a252c;
+    border-color: #ffffff;
 }
 
 .weather-result {
     width: 100%;
-    margin-top: 8px;
     text-align: left;
     font-size: 0.98rem;
     line-height: 1.5;
 }
 
 .weather-result-card {
+    margin-top: 8px;
     padding-top: 10px;
-    border-top: 1px solid #e1e6ea;
+    border-top: 1px solid #dce2e6;
 }
 
 .weather-result-city {
@@ -243,12 +271,14 @@ section {
     display: flex;
     flex-wrap: wrap;
     gap: 14px;
-    color: #33414d;
+    color: #2f3b47;
     font-size: 0.95rem;
 }
 
 .weather-error {
-    color: #c92a2a;
+    display: inline-block;
+    margin-top: 6px;
+    color: #b42318;
     font-weight: 600;
 }
 
@@ -290,7 +320,7 @@ section {
     display: flex;
     flex-direction: column;
     background: #ffffff;
-    border-left: 1px solid #e1e6ea;
+    border-left: 1px solid #dce2e6;
 }
 
 #map-chat-history {
@@ -303,13 +333,12 @@ section {
     background: #f9fafb;
 }
 
-/* Floating Map Controls & Weather Badge */
 #weather-animation-box {
     position: absolute;
     top: 16px;
     right: 16px;
     padding: 10px 14px;
-    background: rgba(255, 255, 255, 0.96);
+    background: #ffffff;
     border: 1px solid #dce2e6;
     border-radius: 6px;
     z-index: 1000;
@@ -323,7 +352,7 @@ section {
     display: flex;
     align-items: center;
     justify-content: center;
-    color: #1f6feb;
+    color: #185abc;
 }
 
 .weather-badge-details {
@@ -338,8 +367,8 @@ section {
 }
 
 .weather-badge-desc {
-    font-size: 0.8rem;
-    color: #55616b;
+    font-size: 0.85rem;
+    color: #3d4852;
 }
 
 .map-controls {
@@ -354,7 +383,7 @@ section {
 
 .map-controls button {
     background: #ffffff;
-    border: 1px solid rgba(0, 0, 0, 0.25);
+    border: 1px solid #6c7a86;
     border-radius: 4px;
     width: 36px;
     height: 36px;
@@ -367,13 +396,13 @@ section {
 }
 
 .map-controls button:hover {
-    background: #f0f4f7;
+    background: #eef2f6;
 }
 
 .radar-active {
-    background: #1f6feb !important;
+    background: #185abc !important;
     color: #ffffff !important;
-    border-color: #1f6feb !important;
+    border-color: #185abc !important;
 }
 
 /* ==========================================
@@ -398,7 +427,7 @@ section {
 }
 
 .globe-section p {
-    color: #b1bac4;
+    color: #c9d1d9;
     font-size: 1.05rem;
     margin-bottom: 28px;
     text-align: center;
@@ -424,8 +453,8 @@ section {
 }
 
 .globe-marker {
-    background: rgba(22, 27, 34, 0.96);
-    border: 1px solid #4facfe;
+    background: #161b22;
+    border: 1px solid #7cc4ff;
     border-radius: 6px;
     padding: 12px 15px;
     color: #ffffff;
@@ -441,14 +470,14 @@ section {
 
 .globe-marker h4 {
     margin-bottom: 6px;
-    color: #4facfe;
+    color: #7cc4ff;
     font-size: 1rem;
-    border-bottom: 1px solid rgba(79, 172, 254, 0.25);
+    border-bottom: 1px solid #2b3b46;
     padding-bottom: 4px;
 }
 
 .globe-marker strong {
-    color: #c9d1d9;
+    color: #d0d7de;
 }
 
 /* ==========================================
@@ -479,7 +508,7 @@ section {
     padding: 2rem 1.5rem;
     border-radius: 6px;
     border: 1px solid #dce2e6;
-    border-top: 3px solid #1f6feb;
+    border-top: 3px solid #185abc;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     text-align: left;
     cursor: pointer;
@@ -487,18 +516,18 @@ section {
 
 .service-card:hover,
 .service-card:focus-visible {
-    border-color: #1f6feb;
+    border-color: #185abc;
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
     outline: none;
 }
 
 .service-tag {
     display: inline-block;
-    font-size: 0.75rem;
+    font-size: 0.78rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #1f6feb;
+    color: #185abc;
     margin-bottom: 0.6rem;
 }
 
@@ -509,7 +538,7 @@ section {
 }
 
 .service-card p {
-    color: #4a5560;
+    color: #3d4852;
     line-height: 1.55;
     font-size: 0.95rem;
 }
@@ -523,7 +552,7 @@ section {
     left: 0;
     width: 100vw;
     height: 100vh;
-    background: rgba(13, 17, 23, 0.68);
+    background: rgba(13, 17, 23, 0.72);
     z-index: 3000;
     justify-content: center;
     align-items: center;
@@ -586,14 +615,14 @@ section {
 }
 
 .user-msg {
-    background: #1f6feb;
+    background: #185abc;
     color: #ffffff;
     align-self: flex-end;
 }
 
 .ai-msg {
-    background: #e9eef2;
-    color: #1f2933;
+    background: #e6ecf0;
+    color: #1a252c;
     align-self: flex-start;
 }
 
@@ -608,19 +637,20 @@ section {
 .chat-input-area input {
     flex: 1;
     padding: 10px 12px;
-    border: 1px solid #c5cdd4;
+    border: 1px solid #9aa5b1;
     border-radius: 4px;
     outline: none;
     font-size: 0.95rem;
+    color: #1f2933;
 }
 
 .chat-input-area input:focus {
-    border-color: #1f6feb;
+    border-color: #185abc;
 }
 
 .chat-input-area button {
     padding: 10px 18px;
-    background: #1a252c;
+    background: #185abc;
     color: #ffffff;
     border: none;
     border-radius: 4px;
@@ -629,7 +659,7 @@ section {
 }
 
 .chat-input-area button:hover {
-    background: #2c3e4a;
+    background: #154b9e;
 }
 
 /* Markdown Typography */
@@ -646,14 +676,14 @@ section {
     font-size: 1rem;
     font-weight: 700;
     margin: 8px 0 4px;
-    color: #2c3e50;
+    color: #1a252c;
 }
 
 .chat-heading-4 {
     font-size: 0.95rem;
     font-weight: 700;
     margin: 6px 0 2px;
-    color: #34495e;
+    color: #2f3b47;
 }
 
 .chat-bullet {
@@ -666,7 +696,7 @@ section {
 
 .bullet-dot,
 .bullet-num {
-    color: #1f6feb;
+    color: #185abc;
     font-weight: 700;
 }
 
@@ -705,7 +735,7 @@ section {
 .about-content p {
     font-size: 1.05rem;
     line-height: 1.65;
-    color: #4a5560;
+    color: #3d4852;
 }
 
 .about-video {
@@ -750,7 +780,7 @@ section {
 }
 
 .disaster-info > p {
-    color: #c9d1d9;
+    color: #d0d7de;
     font-size: 1rem;
     line-height: 1.6;
     margin-bottom: 20px;
@@ -763,10 +793,10 @@ section {
 }
 
 .mesh-features li {
-    color: #c9d1d9;
+    color: #d0d7de;
     margin-bottom: 12px;
     padding-left: 14px;
-    border-left: 2px solid #4facfe;
+    border-left: 2px solid #7cc4ff;
     line-height: 1.5;
     font-size: 0.95rem;
 }
@@ -776,7 +806,7 @@ section {
 }
 
 .device-credentials-box {
-    background: rgba(255, 255, 255, 0.04);
+    background: #161b22;
     padding: 14px 16px;
     border-left: 3px solid #2ea043;
     margin-bottom: 22px;
@@ -786,7 +816,7 @@ section {
 .device-credentials-box p {
     margin: 0 0 10px 0;
     font-size: 0.95rem;
-    color: #c9d1d9;
+    color: #d0d7de;
 }
 
 .device-credentials-box span {
@@ -796,8 +826,8 @@ section {
 
 .secondary-outline-btn {
     background: transparent;
-    color: #58a6ff;
-    border: 1px solid #58a6ff;
+    color: #7cc4ff;
+    border: 1px solid #7cc4ff;
     padding: 6px 14px;
     border-radius: 4px;
     cursor: pointer;
@@ -806,15 +836,15 @@ section {
 }
 
 .secondary-outline-btn:hover {
-    background: rgba(88, 166, 255, 0.12);
+    background: #1f2d3d;
 }
 
 .mesh-btn {
-    background: #1f6feb;
+    background: #185abc;
     color: #ffffff;
     border: none;
     padding: 12px 22px;
-    border-radius: 5px;
+    border-radius: 4px;
     font-weight: 600;
     cursor: pointer;
     font-size: 0.98rem;
@@ -823,11 +853,11 @@ section {
 }
 
 .mesh-btn:hover {
-    background: #388bfd;
+    background: #154b9e;
 }
 
 .mesh-btn.is-dispatching {
-    background: #da3633;
+    background: #c92a2a;
 }
 
 .disaster-map-wrapper {
@@ -863,6 +893,7 @@ section {
 }
 
 .login-modal-card {
+    position: relative;
     background: #161b22;
     padding: 28px;
     border-radius: 6px;
@@ -878,7 +909,7 @@ section {
 }
 
 .login-modal-note {
-    color: #8b949e;
+    color: #b1bac4;
     font-size: 0.88rem;
     margin-bottom: 16px;
     line-height: 1.4;
@@ -889,7 +920,7 @@ section {
     padding: 10px 12px;
     margin-bottom: 12px;
     border-radius: 4px;
-    border: 1px solid #30363d;
+    border: 1px solid #444c56;
     background: #0d1117;
     color: #ffffff;
     font-size: 0.95rem;
@@ -897,13 +928,20 @@ section {
 
 .login-modal-card input:focus {
     outline: none;
-    border-color: #58a6ff;
+    border-color: #7cc4ff;
+}
+
+.login-error {
+    color: #ff7b72;
+    font-size: 0.86rem;
+    margin-bottom: 10px;
+    min-height: 18px;
 }
 
 .save-login-btn {
     width: 100%;
     padding: 10px;
-    background: #238636;
+    background: #1f7a34;
     color: #ffffff;
     border: none;
     border-radius: 4px;
@@ -913,15 +951,15 @@ section {
 }
 
 .save-login-btn:hover {
-    background: #2ea043;
+    background: #1b692d;
 }
 
 .close-login-btn {
     width: 100%;
     padding: 10px;
     background: transparent;
-    color: #c9d1d9;
-    border: 1px solid #30363d;
+    color: #e6edf3;
+    border: 1px solid #444c56;
     border-radius: 4px;
     margin-top: 8px;
     cursor: pointer;
@@ -933,21 +971,132 @@ section {
 }
 
 /* ==========================================
-   Legal Pages (Privacy & Terms)
+   Cookie Consent Banner
 ========================================== */
-.legal-page {
-    padding: 48px 5% 72px;
+.cookie-banner {
+    position: fixed;
+    bottom: 16px;
+    right: 16px;
+    left: 16px;
+    max-width: 680px;
+    margin: 0 auto;
+    background: #1a252c;
+    color: #eef2f6;
+    border: 1px solid #3c4d59;
+    border-radius: 6px;
+    padding: 14px 18px;
+    z-index: 4000;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+.cookie-banner p {
+    font-size: 0.88rem;
+    line-height: 1.45;
+    margin: 0;
+}
+
+.cookie-banner a {
+    color: #7cc4ff;
+}
+
+.cookie-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.cookie-accept-btn {
+    background: #185abc;
+    color: #ffffff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cookie-accept-btn:hover {
+    background: #154b9e;
+}
+
+.cookie-decline-btn {
+    background: transparent;
+    color: #eef2f6;
+    border: 1px solid #8c9aa6;
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cookie-decline-btn:hover {
+    border-color: #ffffff;
+}
+
+/* ==========================================
+   Legal & 404 Pages
+========================================== */
+.legal-page,
+.error-404-section {
+    padding: 56px 5% 72px;
     background-color: #f4f7f6;
     min-height: calc(100vh - 280px);
 }
 
-.legal-container {
+.legal-container,
+.error-404-card {
     max-width: 840px;
     margin: 0 auto;
     background: #ffffff;
     padding: 40px;
     border-radius: 6px;
     border: 1px solid #dce2e6;
+}
+
+.error-404-card {
+    max-width: 560px;
+    text-align: center;
+}
+
+.error-404-code {
+    display: inline-block;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #185abc;
+    margin-bottom: 8px;
+}
+
+.error-404-card h1 {
+    font-size: 2rem;
+    color: #1a252c;
+    margin-bottom: 12px;
+}
+
+.error-404-card p {
+    color: #3d4852;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+.primary-cta-link {
+    display: inline-block;
+    background-color: #185abc;
+    color: #ffffff;
+    text-decoration: none;
+    padding: 12px 22px;
+    border-radius: 4px;
+    font-weight: 600;
+}
+
+.primary-cta-link:hover {
+    background-color: #154b9e;
 }
 
 .legal-container h1 {
@@ -958,10 +1107,10 @@ section {
 
 .legal-meta {
     font-size: 0.9rem;
-    color: #55616b;
+    color: #4a5560;
     margin-bottom: 28px;
     padding-bottom: 16px;
-    border-bottom: 1px solid #e1e6ea;
+    border-bottom: 1px solid #dce2e6;
 }
 
 .legal-container section {
@@ -976,7 +1125,7 @@ section {
 
 .legal-container p,
 .legal-container li {
-    color: #33414d;
+    color: #2f3b47;
     line-height: 1.65;
     font-size: 0.98rem;
 }
@@ -991,7 +1140,7 @@ section {
 }
 
 .legal-container a {
-    color: #1f6feb;
+    color: #185abc;
 }
 
 /* ==========================================
@@ -1006,18 +1155,18 @@ section {
 
 .footer-content h2 {
     margin-bottom: 8px;
-    color: #4facfe;
+    color: #7cc4ff;
     font-size: 1.4rem;
 }
 
 .footer-content p {
-    color: #d0d7de;
+    color: #dce2e6;
     margin-bottom: 6px;
     font-size: 0.95rem;
 }
 
 .footer-content a {
-    color: #4facfe;
+    color: #7cc4ff;
     text-decoration: none;
 }
 
@@ -1026,7 +1175,7 @@ section {
     border-top: 1px solid #2b3b46;
     padding-top: 1.25rem;
     font-size: 0.88rem;
-    color: #9fb0bd;
+    color: #c2ccd4;
 }
 
 .footer-extras p {
@@ -1034,7 +1183,7 @@ section {
 }
 
 .footer-extras a {
-    color: #d0d7de;
+    color: #eef2f6;
     text-decoration: none;
     margin: 0 10px;
 }
@@ -1086,7 +1235,7 @@ section {
 
     .map-chat-container {
         border-left: none;
-        border-top: 1px solid #e1e6ea;
+        border-top: 1px solid #dce2e6;
         height: 380px;
     }
 
@@ -1098,7 +1247,7 @@ section {
 
 @media (max-width: 640px) {
     .hero-title {
-        font-size: 1.9rem;
+        font-size: 1.85rem;
     }
 
     .weather-widget button {
@@ -1114,7 +1263,13 @@ section {
         text-align: center;
     }
 
-    .legal-container {
+    .legal-container,
+    .error-404-card {
         padding: 24px 18px;
+    }
+
+    .cookie-banner {
+        flex-direction: column;
+        align-items: flex-start;
     }
 }

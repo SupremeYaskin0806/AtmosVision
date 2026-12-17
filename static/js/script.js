@@ -30,21 +30,100 @@ function parseMarkdown(rawText) {
 
 document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
-    // 2. HERO WEATHER SEARCH WIDGET
+    // 2. COOKIE / STORAGE CONSENT & ANALYTICS
     // ==========================================
-    const searchBtn = document.getElementById('search-btn');
+    const cookieBanner = document.getElementById('cookie-banner');
+    const acceptCookieBtn = document.getElementById('cookie-accept-btn');
+    const declineCookieBtn = document.getElementById('cookie-decline-btn');
+    let gaLoaded = false;
+
+    function initOptionalGA() {
+        if (gaLoaded || !window.__GA_ID) return;
+        gaLoaded = true;
+        const gaScript = document.createElement('script');
+        gaScript.async = true;
+        gaScript.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(window.__GA_ID)}`;
+        document.head.appendChild(gaScript);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', window.__GA_ID, { anonymize_ip: true });
+    }
+
+    function trackAnalytics(eventName = 'pageview') {
+        if (localStorage.getItem('atmosConsent') !== 'accepted') return;
+        fetch('/analytics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({
+                path: window.location.pathname || '/',
+                event: eventName
+            })
+        }).catch(() => {});
+
+        if (typeof window.gtag === 'function' && eventName !== 'pageview') {
+            window.gtag('event', eventName);
+        }
+    }
+
+    const savedConsent = localStorage.getItem('atmosConsent');
+    if (!savedConsent && cookieBanner) {
+        cookieBanner.style.display = 'flex';
+    } else if (savedConsent === 'accepted') {
+        initOptionalGA();
+        trackAnalytics('pageview');
+    }
+
+    if (acceptCookieBtn && cookieBanner) {
+        acceptCookieBtn.addEventListener('click', () => {
+            localStorage.setItem('atmosConsent', 'accepted');
+            cookieBanner.style.display = 'none';
+            initOptionalGA();
+            trackAnalytics('pageview');
+        });
+    }
+
+    if (declineCookieBtn && cookieBanner) {
+        declineCookieBtn.addEventListener('click', () => {
+            localStorage.setItem('atmosConsent', 'declined');
+            cookieBanner.style.display = 'none';
+        });
+    }
+
+    // ==========================================
+    // 3. HERO WEATHER SEARCH WIDGET
+    // ==========================================
+    const weatherForm = document.getElementById('weather-search-form');
     const cityInput = document.getElementById('city-input');
     const resultDiv = document.getElementById('weather-result');
+    const hpWebsite = document.getElementById('hp-website');
 
-    async function fetchCityWeather() {
+    async function fetchCityWeather(e) {
+        if (e) e.preventDefault();
         if (!cityInput || !resultDiv) return;
+
+        if (hpWebsite && hpWebsite.value.trim()) {
+            return;
+        }
+
         const city = cityInput.value.trim();
-        if (!city) return;
+        if (!city) {
+            resultDiv.innerHTML = '<span class="weather-error">Please enter a city name.</span>';
+            cityInput.focus();
+            return;
+        }
+        if (city.length > 100 || !/^[A-Za-z0-9\s,.\-'()]{1,100}$/.test(city)) {
+            resultDiv.innerHTML = '<span class="weather-error">Enter a valid city name (letters, spaces, commas, or hyphens).</span>';
+            return;
+        }
 
         resultDiv.textContent = 'Loading weather data...';
         try {
             const formData = new FormData();
             formData.append('city', city);
+            if (hpWebsite) formData.append('website', hpWebsite.value);
+
             const res = await fetch('/get_weather', { method: 'POST', body: formData });
             const data = await res.json();
 
@@ -60,6 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span><strong>Wind:</strong> ${escapeHtml(data.wind_speed)} m/s</span>
                         </div>
                     </div>`;
+                trackAnalytics('weather_search');
             } else {
                 resultDiv.innerHTML = `<span class="weather-error">${escapeHtml(data.error || 'Unable to fetch weather.')}</span>`;
             }
@@ -68,21 +148,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    if (searchBtn && cityInput && resultDiv) {
-        searchBtn.addEventListener('click', fetchCityWeather);
-        cityInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') fetchCityWeather();
-        });
+    if (weatherForm) {
+        weatherForm.addEventListener('submit', fetchCityWeather);
     }
 
     // ==========================================
-    // 3. PERSISTENT MULTI-SESSION WEATHER CHAT
+    // 4. PERSISTENT MULTI-SESSION WEATHER CHAT
     // ==========================================
     const aiBtn = document.getElementById('ai-modal-btn');
     const navChatBtn = document.getElementById('nav-chat-btn');
     const chatModal = document.getElementById('chat-modal');
     const closeChat = document.getElementById('close-chat');
-    const sendChat = document.getElementById('send-chat');
+    const modalChatForm = document.getElementById('modal-chat-form');
     const chatInput = document.getElementById('chat-input');
     const chatHistory = document.getElementById('chat-history');
     const chatTitle = document.getElementById('chat-modal-title');
@@ -173,10 +250,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    async function sendMessage() {
+    async function sendMessage(e) {
+        if (e) e.preventDefault();
         if (!chatInput || !chatHistory) return;
+
         const rawMessage = chatInput.value.trim();
         if (!rawMessage) return;
+        if (rawMessage.length > 1500) {
+            appendChatBubble(chatHistory, 'ai', 'Please keep your message under 1500 characters.');
+            return;
+        }
 
         const escapedUserHtml = escapeHtml(rawMessage);
         chatStores[activeService].push({ sender: 'user', html: escapedUserHtml });
@@ -196,7 +279,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify({
                     message: rawMessage,
                     service: activeService,
-                    history: apiHistory[activeService]
+                    history: apiHistory[activeService],
+                    website: hpWebsite ? hpWebsite.value : ''
                 })
             });
             const data = await response.json();
@@ -213,20 +297,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const formattedHTML = parseMarkdown(data.reply);
             chatStores[activeService].push({ sender: 'ai', html: formattedHTML });
             appendChatBubble(chatHistory, 'ai', formattedHTML);
+            trackAnalytics('chat_query');
         } catch (error) {
             loadingEl.textContent = 'Error connecting to weather assistant.';
         }
     }
 
-    if (sendChat && chatInput) {
-        sendChat.addEventListener('click', sendMessage);
-        chatInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') sendMessage();
-        });
+    if (modalChatForm) {
+        modalChatForm.addEventListener('submit', sendMessage);
     }
 
     // ==========================================
-    // 4. SERVICE CARD CLICK & KEYBOARD HANDLERS
+    // 5. SERVICE CARD CLICK & KEYBOARD HANDLERS
     // ==========================================
     ['srv-trip', 'srv-agri', 'srv-event', 'srv-aero', 'srv-disaster'].forEach((id) => {
         const card = document.getElementById(id);
@@ -242,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ==========================================
-    // 5. INTERACTIVE RADAR MAP & GEOLOCATION
+    // 6. INTERACTIVE RADAR MAP & GEOLOCATION
     // ==========================================
     if (typeof L !== 'undefined') {
         delete L.Icon.Default.prototype._getIconUrl;
@@ -308,6 +390,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 map.addLayer(rainRadar);
                 this.classList.add('radar-active');
                 radarActive = true;
+                trackAnalytics('toggle_radar');
             }
         });
 
@@ -343,26 +426,32 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // 6. MAP INTELLIGENCE AGENT
+    // 7. MAP INTELLIGENCE AGENT
     // ==========================================
     const weatherSvgs = {
-        sunny: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>',
-        rainy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path><line x1="8" y1="16" x2="8" y2="21"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="16" y1="16" x2="16" y2="21"></line></svg>',
-        cloudy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>',
-        snowy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line></svg>',
-        windy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path></svg>',
-        thunderstorm: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"></path><polyline points="13 11 9 17 15 17 11 23"></polyline></svg>',
-        default: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>'
+        sunny: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Sunny"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>',
+        rainy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Rainy"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path><line x1="8" y1="16" x2="8" y2="21"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="16" y1="16" x2="16" y2="21"></line></svg>',
+        cloudy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Cloudy"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>',
+        snowy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Snowy"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line></svg>',
+        windy: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Windy"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"></path></svg>',
+        thunderstorm: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Thunderstorm"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"></path><polyline points="13 11 9 17 15 17 11 23"></polyline></svg>',
+        default: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Weather condition"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>'
     };
 
+    const mapChatForm = document.getElementById('map-chat-form');
     const mapChatInput = document.getElementById('map-chat-input');
-    const mapSendBtn = document.getElementById('map-send-btn');
     const mapChatHistory = document.getElementById('map-chat-history');
 
-    async function sendMapMessage() {
+    async function sendMapMessage(e) {
+        if (e) e.preventDefault();
         if (!mapChatInput || !mapChatHistory) return;
+
         const message = mapChatInput.value.trim();
         if (!message) return;
+        if (message.length > 1000) {
+            appendChatBubble(mapChatHistory, 'ai', 'Please keep your query under 1000 characters.');
+            return;
+        }
 
         appendChatBubble(mapChatHistory, 'user', escapeHtml(message));
         mapChatInput.value = '';
@@ -373,7 +462,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const response = await fetch('/map_chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message })
+                body: JSON.stringify({
+                    message,
+                    website: hpWebsite ? hpWebsite.value : ''
+                })
             });
             const aiData = await response.json();
 
@@ -384,6 +476,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             loadingEl.remove();
             appendChatBubble(mapChatHistory, 'ai', parseMarkdown(aiData.text_reply || ''));
+            trackAnalytics('map_query');
 
             if (aiData.update_map && map && markersLayer) {
                 const lat = parseFloat(aiData.target_lat);
@@ -415,15 +508,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    if (mapSendBtn && mapChatInput) {
-        mapSendBtn.addEventListener('click', sendMapMessage);
-        mapChatInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') sendMapMessage();
-        });
+    if (mapChatForm) {
+        mapChatForm.addEventListener('submit', sendMapMessage);
     }
 
     // ==========================================
-    // 7. 3D CLIMATE GLOBE
+    // 8. 3D CLIMATE GLOBE
     // ==========================================
     const globeContainer = document.getElementById('globe-viz-container');
 
@@ -475,7 +565,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response = await fetch('/map_chat', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: `What is the weather at Latitude ${lat.toFixed(4)}, Longitude ${lon.toFixed(4)}?` })
+                    body: JSON.stringify({
+                        message: `What is the weather at Latitude ${lat.toFixed(4)}, Longitude ${lon.toFixed(4)}?`,
+                        website: hpWebsite ? hpWebsite.value : ''
+                    })
                 });
                 const aiData = await response.json();
 
@@ -493,6 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }]);
 
                 world.pointOfView({ lat, lng: lon, altitude: 1.2 }, 1200);
+                trackAnalytics('globe_scan');
             } catch (error) {
                 world.htmlElementsData([{
                     lat,
@@ -507,11 +601,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // 8. DEVICE REGISTRATION & DISASTER MESH MODULE
+    // 9. DEVICE REGISTRATION & DISASTER MESH MODULE
     // ==========================================
     const loginBtn = document.getElementById('login-btn');
     const loginModal = document.getElementById('login-modal');
-    const saveLoginBtn = document.getElementById('save-login-btn');
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const loginHp = document.getElementById('login-hp-website');
     const closeLoginBtn = document.getElementById('close-login-btn');
     const mobileEditBtn = document.getElementById('mobile-edit-btn');
     const displayPhone = document.getElementById('display-registered-phone');
@@ -536,6 +632,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const openLoginModal = () => {
         if (!loginModal) return;
         loginModal.style.display = 'flex';
+        if (loginError) loginError.textContent = '';
         const emailField = document.getElementById('user-email');
         const phoneField = document.getElementById('user-phone');
         if (emailField) emailField.value = localStorage.getItem('atmosEmail') || '';
@@ -574,20 +671,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    if (saveLoginBtn) {
-        saveLoginBtn.addEventListener('click', () => {
+    if (loginForm) {
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (loginHp && loginHp.value.trim()) return;
+
             const email = (document.getElementById('user-email')?.value || '').trim();
             const phone = (document.getElementById('user-phone')?.value || '').trim();
 
             if (!email || !phone) {
-                alert('Please enter both an email address and a phone number.');
+                if (loginError) loginError.textContent = 'Enter both an email address and a phone number.';
                 return;
             }
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-                alert('Please enter a valid email address.');
+                if (loginError) loginError.textContent = 'Enter a valid email address.';
+                return;
+            }
+            if (!/^[+\d\s\-()]{7,20}$/.test(phone)) {
+                if (loginError) loginError.textContent = 'Enter a valid phone number (7 to 20 digits).';
                 return;
             }
 
+            if (loginError) loginError.textContent = '';
             localStorage.setItem('atmosEmail', email);
             localStorage.setItem('atmosPhone', phone);
             syncRegisteredUI(phone);
@@ -597,8 +702,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (pendingSOS) {
                 pendingSOS = false;
                 document.getElementById('simulate-sos-btn')?.click();
-            } else {
-                alert('Credentials saved locally on this device.');
             }
         });
     }
@@ -664,8 +767,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 const savedPhone = localStorage.getItem('atmosPhone');
                 if (!savedPhone) {
                     pendingSOS = true;
-                    alert('Please register your device phone number before running the SOS simulation.');
                     openLoginModal();
+                    if (loginError) {
+                        loginError.textContent = 'Register a phone number before running the SOS simulation.';
+                    }
                     return;
                 }
 
@@ -677,11 +782,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                const finalCondition = userCondition.trim() || 'Unspecified status';
+                const finalCondition = userCondition.trim().slice(0, 160) || 'Unspecified status';
 
                 simBtn.textContent = 'Preparing SOS SMS Payload...';
                 simBtn.classList.add('is-dispatching');
                 transmissionRoute.setStyle({ opacity: 1 });
+                trackAnalytics('sos_simulation');
 
                 const emergencyNumbers = '112,100,108,1078';
                 const emergencyText = `SOS ALERT: AtmosVision Mesh. Target Offline. Lat: ${meshLat.toFixed(5)}, Lng: ${meshLng.toFixed(5)}. Condition: ${finalCondition}. Registered Phone: ${savedPhone}. Requesting immediate extraction.`;
