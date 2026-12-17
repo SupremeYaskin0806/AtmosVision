@@ -36,6 +36,22 @@ def _log_ai_auth_error(route_name: str, err: Exception) -> None:
 
 WEATHER_API_KEY = _clean_env_key("WEATHER_API_KEY")
 GROQ_API_KEY = _clean_env_key("GROQ_API_KEY")
+
+
+def _resolve_asset_version() -> str:
+    """Derive a per-deploy asset token to prevent HTML/CSS/JS skew across deployments."""
+    env_ver = (os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("VERCEL_DEPLOYMENT_ID") or "").strip()
+    if env_ver:
+        return env_ver[:12]
+    try:
+        css_mtime = int(os.path.getmtime(os.path.join(app.root_path, "static", "css", "style.css")))
+        js_mtime = int(os.path.getmtime(os.path.join(app.root_path, "static", "js", "script.js")))
+        return f"{css_mtime}-{js_mtime}"
+    except OSError:
+        return "20261217"
+
+
+ASSET_VERSION = _resolve_asset_version()
 GA_MEASUREMENT_ID = os.environ.get("GA_MEASUREMENT_ID", "").strip()
 FORCE_HTTPS = os.environ.get("FORCE_HTTPS", "true").lower() == "true"
 ANALYTICS_FILE = os.path.join(app.root_path, "analytics_data.json")
@@ -126,8 +142,15 @@ def add_security_headers(response):
     proto = request.headers.get("X-Forwarded-Proto", "").lower()
     if request.is_secure or proto == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-    if request.path.startswith("/static/"):
-        response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    if request.path == "/sw.js":
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    elif request.path.startswith("/static/"):
+        if request.args.get("v"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers.setdefault("Cache-Control", "public, max-age=86400")
+    elif response.mimetype == "text/html":
+        response.headers.setdefault("Cache-Control", "no-cache, must-revalidate")
     return response
 
 
@@ -135,6 +158,7 @@ def add_security_headers(response):
 def inject_globals():
     return {
         "ga_measurement_id": GA_MEASUREMENT_ID,
+        "asset_version": ASSET_VERSION,
     }
 
 
@@ -307,6 +331,11 @@ def manifest():
 @app.route("/sw.js")
 def service_worker():
     return send_from_directory("static", "sw.js")
+
+
+@app.route("/health")
+def health_check():
+    return jsonify({"status": "ok"}), 200
 
 
 @app.errorhandler(404)

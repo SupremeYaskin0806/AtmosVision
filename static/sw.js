@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atmosvision-v7';
+const CACHE_NAME = 'atmosvision-v8';
 const STATIC_ASSETS = [
     '/',
     '/privacy',
@@ -36,7 +36,12 @@ self.addEventListener('fetch', (event) => {
     }
 
     const url = new URL(event.request.url);
-    if (url.origin !== self.location.origin || url.pathname.startsWith('/radar_tile/')) {
+    if (
+        url.origin !== self.location.origin ||
+        url.pathname.startsWith('/radar_tile/') ||
+        url.pathname === '/health' ||
+        url.pathname.startsWith('/analytics')
+    ) {
         return;
     }
 
@@ -49,6 +54,6 @@ self.addEventListener('fetch', (event) => {
                 }
                 return response;
             })
-            .catch(() => caches.match(event.request))
+            .catch(() => caches.match(event.request, { ignoreSearch: true }))
     );
 });
