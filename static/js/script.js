@@ -200,6 +200,39 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     let activeService = 'general';
+    let userLat = null;
+    let userLon = null;
+
+    function getClientDatetime() {
+        const now = new Date();
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        return `${now.toLocaleString('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit'
+        })}${tz ? ` (${tz})` : ''}`;
+    }
+
+    function ensureLocationIfRequested(text) {
+        const needsLocation = /\b(my location|current location|my area|my city|where i am|around me|here)\b/i.test(text);
+        if (!needsLocation || (userLat !== null && userLon !== null) || !navigator.geolocation) {
+            return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    userLat = pos.coords.latitude;
+                    userLon = pos.coords.longitude;
+                    resolve();
+                },
+                () => resolve(),
+                { enableHighAccuracy: true, timeout: 3500, maximumAge: 60000 }
+            );
+        });
+    }
 
     function appendChatBubble(container, sender, htmlContent) {
         const msgDiv = document.createElement('div');
@@ -273,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
         );
 
         try {
+            await ensureLocationIfRequested(rawMessage);
             const response = await fetch('/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -280,6 +314,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     message: rawMessage,
                     service: activeService,
                     history: apiHistory[activeService],
+                    user_lat: userLat,
+                    user_lon: userLon,
+                    client_datetime: getClientDatetime(),
                     website: hpWebsite ? hpWebsite.value : ''
                 })
             });
@@ -365,11 +402,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
-                    const lat = position.coords.latitude;
-                    const lon = position.coords.longitude;
-                    map.flyTo([lat, lon], 12, { duration: 2 });
+                    userLat = position.coords.latitude;
+                    userLon = position.coords.longitude;
+                    map.flyTo([userLat, userLon], 12, { duration: 2 });
                     markersLayer.clearLayers();
-                    L.marker([lat, lon]).addTo(markersLayer).bindPopup('<b>Your Current Location</b>').openPopup();
+                    L.marker([userLat, userLon]).addTo(markersLayer).bindPopup('<b>Your Current Location</b>').openPopup();
                 },
                 () => {
                     console.log('Location unavailable or denied. Keeping global map view.');
@@ -398,11 +435,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     (position) => {
-                        const lat = position.coords.latitude;
-                        const lon = position.coords.longitude;
-                        map.flyTo([lat, lon], 14, { duration: 1.5 });
+                        userLat = position.coords.latitude;
+                        userLon = position.coords.longitude;
+                        map.flyTo([userLat, userLon], 14, { duration: 1.5 });
                         markersLayer.clearLayers();
-                        L.marker([lat, lon]).addTo(markersLayer).bindPopup('<b>Your Current Location</b>').openPopup();
+                        L.marker([userLat, userLon]).addTo(markersLayer).bindPopup('<b>Your Current Location</b>').openPopup();
                     },
                     () => {
                         alert('Cannot access location. Please check browser location permissions.');
@@ -459,11 +496,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const loadingEl = appendChatBubble(mapChatHistory, 'ai', 'Analyzing coordinates and atmosphere...');
 
         try {
+            await ensureLocationIfRequested(message);
             const response = await fetch('/map_chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     message,
+                    user_lat: userLat,
+                    user_lon: userLon,
+                    client_datetime: getClientDatetime(),
                     website: hpWebsite ? hpWebsite.value : ''
                 })
             });

@@ -159,7 +159,21 @@ SERVICE_PROMPTS = {
 
 ALLOWED_WEATHER_TYPES = {"sunny", "rainy", "cloudy", "snowy", "windy", "thunderstorm"}
 COORD_PATTERN = re.compile(r"Latitude\s+(-?\d+(?:\.\d+)?)\s*,\s*Longitude\s+(-?\d+(?:\.\d+)?)", re.IGNORECASE)
+MY_LOCATION_PATTERN = re.compile(r"\b(my location|current location|my area|my city|where i am|around me|here)\b", re.IGNORECASE)
 CITY_PATTERN = re.compile(r"^[A-Za-z0-9\s,.\-'()]{1,100}$")
+
+
+def _parse_coords(raw_lat, raw_lon):
+    if raw_lat is None or raw_lon is None:
+        return None, None
+    try:
+        lat = float(raw_lat)
+        lon = float(raw_lon)
+        if -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0:
+            return lat, lon
+    except (TypeError, ValueError):
+        pass
+    return None, None
 
 
 def _fetch_live_weather_by_coords(lat: float, lon: float) -> str:
@@ -363,6 +377,8 @@ def chat():
     user_message = (payload.get("message") or "").strip()
     service_type = payload.get("service", "general")
     raw_history = payload.get("history", [])
+    client_datetime = str(payload.get("client_datetime") or "").strip()[:100]
+    u_lat, u_lon = _parse_coords(payload.get("user_lat"), payload.get("user_lon"))
 
     if not user_message:
         return jsonify({"error": "Message is required."}), 400
@@ -370,6 +386,16 @@ def chat():
         return jsonify({"error": "Message is too long (maximum 1500 characters)."}), 400
     if not client:
         return jsonify({"error": "AI service is not configured."}), 503
+
+    now_label = client_datetime or datetime.now().strftime("%A, %B %d, %Y %H:%M")
+    context_note = f"\n\n[Context: Current local date/time is {now_label}."
+    if u_lat is not None and u_lon is not None:
+        context_note += f" User's browser coordinates: Latitude {u_lat:.4f}, Longitude {u_lon:.4f}."
+        if MY_LOCATION_PATTERN.search(user_message):
+            context_note += _fetch_live_weather_by_coords(u_lat, u_lon)
+    elif MY_LOCATION_PATTERN.search(user_message):
+        context_note += " User has not granted browser location access yet; ask them to allow location access or specify a city."
+    context_note += "]"
 
     system_prompt = SERVICE_PROMPTS.get(service_type, SERVICE_PROMPTS["general"])
     messages = [{"role": "system", "content": system_prompt}]
@@ -384,7 +410,7 @@ def chat():
             ):
                 messages.append({"role": msg["role"], "content": msg["content"][:1500]})
 
-    messages.append({"role": "user", "content": user_message})
+    messages.append({"role": "user", "content": f"{user_message}{context_note}"})
 
     try:
         response = client.chat.completions.create(
@@ -410,6 +436,9 @@ def map_chat():
         return jsonify({"error": "Invalid request."}), 400
 
     user_message = (payload.get("message") or "").strip()
+    client_datetime = str(payload.get("client_datetime") or "").strip()[:100]
+    u_lat, u_lon = _parse_coords(payload.get("user_lat"), payload.get("user_lon"))
+
     if not user_message:
         return jsonify({"error": "Message is required."}), 400
     if len(user_message) > 1000:
@@ -417,16 +446,24 @@ def map_chat():
     if not client:
         return jsonify({"error": "AI service is not configured."}), 503
 
+    now_label = client_datetime or datetime.now().strftime("%A, %B %d, %Y %H:%M")
+    context_notes = [f"Current local date/time: {now_label}."]
     telemetry_note = ""
+
     coord_match = COORD_PATTERN.search(user_message)
     if coord_match:
-        try:
-            lat = float(coord_match.group(1))
-            lon = float(coord_match.group(2))
-            if -90 <= lat <= 90 and -180 <= lon <= 180:
-                telemetry_note = _fetch_live_weather_by_coords(lat, lon)
-        except ValueError:
-            pass
+        lat, lon = _parse_coords(coord_match.group(1), coord_match.group(2))
+        if lat is not None and lon is not None:
+            telemetry_note = _fetch_live_weather_by_coords(lat, lon)
+    elif u_lat is not None and u_lon is not None:
+        context_notes.append(f"User's active GPS coordinates: Latitude {u_lat:.4f}, Longitude {u_lon:.4f}.")
+        if MY_LOCATION_PATTERN.search(user_message):
+            telemetry_note = _fetch_live_weather_by_coords(u_lat, u_lon)
+    elif MY_LOCATION_PATTERN.search(user_message):
+        context_notes.append(
+            "User asked about their current location, but browser geolocation is unavailable or denied. "
+            "Set update_map to false and tell them to enable browser location permissions, click the locate button on the map, or enter a city name."
+        )
 
     system_instruction = """You are AtmosVision's Spatial & Weather Intelligence Agent.
 Your sole purpose is to provide direct meteorological status, atmospheric conditions, and geographical positioning.
@@ -434,24 +471,25 @@ DO NOT provide travel recommendations, sightseeing ideas, packing advice, or tou
 Do not use emojis or em dashes anywhere in your output.
 
 Focus your text_reply strictly on:
-- Current Temperature & Atmospheric Conditions
+- Current Date/Time when requested, plus Current Temperature & Atmospheric Conditions
 - Humidity, Wind Speed, and Barometric overview
 - Short-term precipitation & cloud cover outlook
 
-If live OpenWeatherMap telemetry is included in the user prompt, base your temperature, humidity, wind, and condition summary on those exact measurements.
+If live OpenWeatherMap telemetry is included in the prompt, base your location_name, temperature, humidity, wind, and condition summary on those exact measurements, and set update_map to true with the corresponding coordinates.
+If the prompt includes the user's current local date/time, use it accurately whenever asked for today's date, day, or time.
 
 You MUST output a valid JSON object containing exactly these keys:
 "text_reply": string (Clean meteorological summary formatted in Markdown, no emojis or em dashes),
-"update_map": boolean (Set to true when a city, region, or coordinates are referenced),
-"target_lat": float (Accurate latitude of the requested location),
-"target_lon": float (Accurate longitude of the requested location),
+"update_map": boolean (Set to true when a city, region, or coordinates are referenced or resolved),
+"target_lat": float (Accurate latitude of the requested location, or null if unknown),
+"target_lon": float (Accurate longitude of the requested location, or null if unknown),
 "zoom_level": integer (Standard city zoom 11 to 13),
 "location_name": string (Official city or region name, e.g. 'Hyderabad, Telangana, India'),
 "weather_type": string (Strictly one of: 'sunny', 'rainy', 'cloudy', 'snowy', 'windy', 'thunderstorm'),
 "temperature": string (e.g. '29°C'),
 "condition_summary": string (e.g. 'Thunderstorms & Rain')."""
 
-    enriched_prompt = f"{user_message}{telemetry_note}"
+    enriched_prompt = f"{user_message}\n\n[Context: {' '.join(context_notes)}{telemetry_note}]"
 
     try:
         response = client.chat.completions.create(
@@ -531,7 +569,7 @@ def analytics_summary():
         "events": _analytics_store["events"],
         "last_updated": _analytics_store.get("last_updated"),
     })
-m
+
 
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG", "false").lower() == "true")
