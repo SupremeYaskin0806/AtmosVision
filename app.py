@@ -14,8 +14,8 @@ load_dotenv()
 app = Flask(__name__)
 
 # --- CONFIGURATION ---
-WEATHER_API_KEY = os.environ.get("WEATHER_API_KEY")
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+WEATHER_API_KEY = (os.environ.get("WEATHER_API_KEY") or "").strip()
+GROQ_API_KEY = (os.environ.get("GROQ_API_KEY") or "").strip()
 GA_MEASUREMENT_ID = os.environ.get("GA_MEASUREMENT_ID", "").strip()
 FORCE_HTTPS = os.environ.get("FORCE_HTTPS", "true").lower() == "true"
 ANALYTICS_FILE = os.path.join(app.root_path, "analytics_data.json")
@@ -420,7 +420,7 @@ def chat():
         reply = response.choices[0].message.content or ""
         return jsonify({"reply": reply})
     except AuthenticationError:
-        return jsonify({"error": "AI service authentication failed. Update GROQ_API_KEY in .env and restart the server."}), 503
+        return jsonify({"error": "AI service authentication failed. Check that GROQ_API_KEY is valid in your environment settings and redeploy/restart."}), 503
     except Exception as e:
         print(f"Chat AI Error: {e}")
         return jsonify({"error": "Unable to reach meteorological AI servers right now."}), 500
@@ -531,7 +531,7 @@ You MUST output a valid JSON object containing exactly these keys:
         }
         return jsonify(result)
     except AuthenticationError:
-        return jsonify({"error": "AI service authentication failed. Update GROQ_API_KEY in .env and restart the server."}), 503
+        return jsonify({"error": "AI service authentication failed. Check that GROQ_API_KEY is valid in your environment settings and redeploy/restart."}), 503
     except Exception as e:
         print(f"Map AI Error: {e}")
         return jsonify({"error": "Failed to process spatial data."}), 500
