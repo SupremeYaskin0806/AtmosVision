@@ -14,8 +14,28 @@ load_dotenv()
 app = Flask(__name__)
 
 # --- CONFIGURATION ---
-WEATHER_API_KEY = (os.environ.get("WEATHER_API_KEY") or "").strip()
-GROQ_API_KEY = (os.environ.get("GROQ_API_KEY") or "").strip()
+def _clean_env_key(name: str) -> str:
+    """Normalize an API key from env vars, stripping quotes/whitespace or accidental VAR= prefixes."""
+    val = (os.environ.get(name) or "").strip()
+    if val.startswith(f"{name}="):
+        val = val[len(name) + 1 :].strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+        val = val[1:-1].strip()
+    if val.lower().startswith("bearer "):
+        val = val[7:].strip()
+    return val
+
+
+def _log_ai_auth_error(route_name: str, err: Exception) -> None:
+    """Log non-secret AI key diagnostics server-side without exposing secrets to clients."""
+    print(
+        f"{route_name} AI Auth Error (key_present={bool(GROQ_API_KEY)}, "
+        f"key_len={len(GROQ_API_KEY)}, valid_prefix={GROQ_API_KEY.startswith('gsk_')}): {err}"
+    )
+
+
+WEATHER_API_KEY = _clean_env_key("WEATHER_API_KEY")
+GROQ_API_KEY = _clean_env_key("GROQ_API_KEY")
 GA_MEASUREMENT_ID = os.environ.get("GA_MEASUREMENT_ID", "").strip()
 FORCE_HTTPS = os.environ.get("FORCE_HTTPS", "true").lower() == "true"
 ANALYTICS_FILE = os.path.join(app.root_path, "analytics_data.json")
@@ -310,7 +330,7 @@ def get_weather():
     if len(city) > 100 or not CITY_PATTERN.match(city):
         return jsonify({"error": "Enter a valid city name (letters, spaces, commas, or hyphens)."}), 400
     if not WEATHER_API_KEY:
-        return jsonify({"error": "Weather API key is not configured."}), 503
+        return jsonify({"error": "Live weather lookup is temporarily unavailable. Please try again later."}), 503
 
     try:
         response = requests.get(
@@ -319,7 +339,7 @@ def get_weather():
             timeout=10,
         )
     except requests.RequestException:
-        return jsonify({"error": "Unable to reach the weather provider right now."}), 502
+        return jsonify({"error": "Unable to reach the weather service right now. Please try again later."}), 502
 
     if response.status_code == 200:
         data = response.json()
@@ -334,7 +354,7 @@ def get_weather():
 
     if response.status_code == 404:
         return jsonify({"error": "City not found. Check the spelling and try again."}), 404
-    return jsonify({"error": "Weather provider returned an error."}), 502
+    return jsonify({"error": "Unable to retrieve weather data right now. Please try again later."}), 502
 
 
 @app.route("/radar_tile/<int:z>/<int:x>/<int:y>.png")
@@ -385,7 +405,7 @@ def chat():
     if len(user_message) > 1500:
         return jsonify({"error": "Message is too long (maximum 1500 characters)."}), 400
     if not client:
-        return jsonify({"error": "AI service is not configured."}), 503
+        return jsonify({"error": "Weather assistant is temporarily unavailable. Please try again later."}), 503
 
     now_label = client_datetime or datetime.now().strftime("%A, %B %d, %Y %H:%M")
     context_note = f"\n\n[Context: Current local date/time is {now_label}."
@@ -419,11 +439,12 @@ def chat():
         )
         reply = response.choices[0].message.content or ""
         return jsonify({"reply": reply})
-    except AuthenticationError:
-        return jsonify({"error": "AI service authentication failed. Check that GROQ_API_KEY is valid in your environment settings and redeploy/restart."}), 503
+    except AuthenticationError as e:
+        _log_ai_auth_error("Chat", e)
+        return jsonify({"error": "Weather assistant is temporarily unavailable. Please try again later."}), 503
     except Exception as e:
         print(f"Chat AI Error: {e}")
-        return jsonify({"error": "Unable to reach meteorological AI servers right now."}), 500
+        return jsonify({"error": "Weather assistant is temporarily unavailable. Please try again later."}), 500
 
 
 @app.route("/map_chat", methods=["POST"])
@@ -444,7 +465,7 @@ def map_chat():
     if len(user_message) > 1000:
         return jsonify({"error": "Query is too long (maximum 1000 characters)."}), 400
     if not client:
-        return jsonify({"error": "AI service is not configured."}), 503
+        return jsonify({"error": "Map intelligence is temporarily unavailable. Please try again later."}), 503
 
     now_label = client_datetime or datetime.now().strftime("%A, %B %d, %Y %H:%M")
     context_notes = [f"Current local date/time: {now_label}."]
@@ -530,11 +551,12 @@ You MUST output a valid JSON object containing exactly these keys:
             "condition_summary": str(parsed.get("condition_summary") or "Unavailable"),
         }
         return jsonify(result)
-    except AuthenticationError:
-        return jsonify({"error": "AI service authentication failed. Check that GROQ_API_KEY is valid in your environment settings and redeploy/restart."}), 503
+    except AuthenticationError as e:
+        _log_ai_auth_error("Map", e)
+        return jsonify({"error": "Map intelligence is temporarily unavailable. Please try again later."}), 503
     except Exception as e:
         print(f"Map AI Error: {e}")
-        return jsonify({"error": "Failed to process spatial data."}), 500
+        return jsonify({"error": "Unable to analyze map data right now. Please try again later."}), 500
 
 
 @app.route("/analytics", methods=["POST"])
