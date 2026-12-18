@@ -1407,9 +1407,9 @@
             ctx.globalAlpha = opacity;
             ctx.globalCompositeOperation = 'lighter';
 
-            // Focus glow softly behind the right-side weather panel
-            const cx = w * 0.74;
-            const cy = h * 0.48;
+            // Focus glow softly behind the centered weather panel
+            const cx = w * 0.69;
+            const cy = h * 0.50;
             const baseGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.42);
             baseGrad.addColorStop(0, 'rgba(231, 189, 100, 0.14)');
             baseGrad.addColorStop(0.5, 'rgba(165, 110, 54, 0.05)');

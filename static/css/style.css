@@ -365,38 +365,38 @@ section {
     transition: opacity 0.08s linear;
 }
 
-/* Split Hero Grid (Search Left, Live Weather Data Right over Fibres + Weather FX) */
+/* Split Hero Grid (Search Left, Centered-Right Weather Panel over Fibres + Weather FX) */
 .hero-stage-grid {
     position: absolute;
     inset: 0;
-    padding: max(84px, calc(112 * var(--u))) max(24px, calc(71 * var(--u))) max(24px, calc(48 * var(--u)));
+    padding: max(84px, calc(108 * var(--u))) max(24px, calc(71 * var(--u))) max(24px, calc(48 * var(--u)));
     display: grid;
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
     align-items: center;
-    gap: max(24px, calc(56 * var(--u)));
+    gap: max(28px, calc(44 * var(--u)));
     z-index: 4;
     will-change: transform, opacity;
 }
 
 .story-hero {
     position: relative;
-    max-width: max(360px, calc(620 * var(--u)));
+    max-width: max(360px, calc(580 * var(--u)));
     min-width: 0;
 }
 
 .hero-weather-panel {
-    justify-self: end;
+    justify-self: center;
     width: 100%;
-    max-width: max(340px, calc(470 * var(--u)));
-    background: rgba(21, 18, 16, 0.56);
+    max-width: max(380px, calc(540 * var(--u)));
+    background: rgba(21, 18, 16, 0.58);
     border: 1px solid var(--line-strong);
-    border-radius: max(16px, calc(20 * var(--u)));
-    padding: max(18px, calc(24 * var(--u)));
+    border-radius: max(18px, calc(22 * var(--u)));
+    padding: max(24px, calc(32 * var(--u)));
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
     box-shadow:
-        0 24px 64px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(247, 230, 196, 0.14);
+        0 26px 70px rgba(0, 0, 0, 0.58),
+        inset 0 1px 0 rgba(247, 230, 196, 0.16);
     transition: opacity 0.35s ease, border-color 0.25s ease;
 }
 
@@ -405,7 +405,7 @@ section {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 16px;
+    margin-bottom: 20px;
 }
 
 .weather-panel-eyebrow {
@@ -475,8 +475,8 @@ section {
 }
 
 .weather-standby-text {
-    font-size: 0.92rem;
-    line-height: 1.55;
+    font-size: 0.98rem;
+    line-height: 1.6;
     color: var(--ink-muted);
 }
 
@@ -490,9 +490,9 @@ section {
     background: rgba(247, 230, 196, 0.06);
     border: 1px solid var(--line);
     color: var(--fibre-hi);
-    padding: 6px 13px;
+    padding: 7px 15px;
     border-radius: var(--radius-pill);
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     font-weight: 500;
     cursor: pointer;
     transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.16s var(--e-out);
@@ -639,33 +639,33 @@ section {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 14px;
-    margin-bottom: 14px;
+    gap: 16px;
+    margin-bottom: 18px;
 }
 
 .weather-result-city {
     font-weight: 500;
-    font-size: 1.25rem;
+    font-size: 1.48rem;
     color: var(--fibre-hi);
-    margin-bottom: 4px;
+    margin-bottom: 5px;
 }
 
 .weather-result-desc {
-    font-size: 0.88rem;
+    font-size: 0.98rem;
     color: var(--ink-muted);
 }
 
 .weather-result-temp-wrap {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     flex-shrink: 0;
 }
 
 .weather-result-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -675,24 +675,24 @@ section {
 }
 
 .weather-result-temp {
-    font-size: 1.85rem;
+    font-size: 2.25rem;
     font-weight: 500;
     color: var(--ink);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
 }
 
 .weather-result-metrics {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    font-size: 0.84rem;
-    margin-bottom: 14px;
+    gap: 10px;
+    font-size: 0.92rem;
+    margin-bottom: 18px;
 }
 
 .weather-result-metrics span {
     background: rgba(247, 230, 196, 0.06);
     border: 1px solid var(--line);
-    padding: 8px 12px;
+    padding: 11px 14px;
     border-radius: 12px;
 }
 
@@ -703,12 +703,12 @@ section {
 
 .weather-radar-jump-btn {
     width: 100%;
-    padding: 10px 16px;
+    padding: 12px 18px;
     border-radius: var(--radius-pill);
     border: 1px solid var(--line-strong);
     background: rgba(231, 189, 100, 0.14);
     color: var(--fibre-hi);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     text-transform: uppercase;
