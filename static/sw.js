@@ -1,9 +1,10 @@
-const CACHE_NAME = 'atmosvision-v9';
+const CACHE_NAME = 'atmosvision-v10';
 const STATIC_ASSETS = [
     '/',
     '/privacy',
     '/terms',
     '/static/css/style.css',
+    '/static/js/fibres.js',
     '/static/js/script.js',
     '/static/images/favicon.svg',
     '/static/images/favicon-32.png'

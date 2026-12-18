@@ -18,14 +18,28 @@
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
     <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='images/favicon-32.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#0e0904">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=asset_version) }}">
     <script src="{{ url_for('static', filename='js/script.js', v=asset_version) }}" defer></script>
 </head>
 <body>
-    <nav class="navbar" id="main-navbar" aria-label="Primary navigation">
+    <nav class="navbar navbar--solid" id="main-navbar" aria-label="Primary navigation">
         <div class="nav-top-row">
             <a href="/" class="logo">
-                <img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="AtmosVision radar emblem" width="24" height="24">
+                <svg class="logo-bars" viewBox="0 0 24 22" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="atmosGoldGrad" x1="0" y1="0" x2="24" y2="22" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#f4d898"/>
+                            <stop offset="100%" stop-color="#c8913f"/>
+                        </linearGradient>
+                    </defs>
+                    <polygon points="3,19 7,3 10.5,3 6.5,19" fill="url(#atmosGoldGrad)"/>
+                    <polygon points="9.5,19 13.5,3 17,3 13,19" fill="url(#atmosGoldGrad)"/>
+                    <polygon points="16,19 20,3 23.5,3 19.5,19" fill="url(#atmosGoldGrad)"/>
+                </svg>
                 <span>AtmosVision</span>
             </a>
             <div class="nav-mobile-actions">

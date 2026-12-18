@@ -54,9 +54,10 @@ def _resolve_asset_version() -> str:
     try:
         css_mtime = int(os.path.getmtime(os.path.join(app.root_path, "static", "css", "style.css")))
         js_mtime = int(os.path.getmtime(os.path.join(app.root_path, "static", "js", "script.js")))
-        return f"{css_mtime}-{js_mtime}"
+        fib_mtime = int(os.path.getmtime(os.path.join(app.root_path, "static", "js", "fibres.js")))
+        return f"{css_mtime}-{js_mtime}-{fib_mtime}"
     except OSError:
-        return "20261217"
+        return "20261218"
 
 
 ASSET_VERSION = _resolve_asset_version()

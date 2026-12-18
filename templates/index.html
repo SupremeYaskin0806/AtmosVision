@@ -23,11 +23,11 @@
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/icon-192.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=asset_version) }}">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#04121b">
+    <meta name="theme-color" content="#0e0904">
 
     <script>
         if ('serviceWorker' in navigator) {
@@ -45,13 +45,24 @@
     {% endif %}
     <script src="https://unpkg.com/globe.gl" defer></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+    <script src="{{ url_for('static', filename='js/fibres.js', v=asset_version) }}" defer></script>
     <script src="{{ url_for('static', filename='js/script.js', v=asset_version) }}" defer></script>
 </head>
 <body>
     <nav class="navbar" id="main-navbar" aria-label="Primary navigation">
         <div class="nav-top-row">
             <a href="#home" class="logo">
-                <img src="{{ url_for('static', filename='images/favicon.svg') }}" alt="AtmosVision radar emblem" width="24" height="24">
+                <svg class="logo-bars" viewBox="0 0 24 22" fill="none" aria-hidden="true">
+                    <defs>
+                        <linearGradient id="atmosGoldGrad" x1="0" y1="0" x2="24" y2="22" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#f4d898"/>
+                            <stop offset="100%" stop-color="#c8913f"/>
+                        </linearGradient>
+                    </defs>
+                    <polygon points="3,19 7,3 10.5,3 6.5,19" fill="url(#atmosGoldGrad)"/>
+                    <polygon points="9.5,19 13.5,3 17,3 13,19" fill="url(#atmosGoldGrad)"/>
+                    <polygon points="16,19 20,3 23.5,3 19.5,19" fill="url(#atmosGoldGrad)"/>
+                </svg>
                 <span>AtmosVision</span>
             </a>
             <div class="nav-mobile-actions">
@@ -79,23 +90,142 @@
         </div>
     </nav>
 
-    <section class="hero-section" id="home">
-        <div class="hero-content">
-            <h1 class="hero-title">Live Weather Telemetry, Radar Maps, and Hazard Routing</h1>
-            <p class="hero-subtitle">Check current city conditions, inspect live precipitation layers on a 2D map or 3D globe, and run local SOS coordinate broadcasts.</p>
+    <section id="home" aria-label="AtmosVision Interactive WebGL2 Story">
+        <div id="track">
+            <div id="stage">
+                <canvas id="fibres-canvas" aria-hidden="true"></canvas>
 
-            <form class="weather-widget" id="weather-search-form" novalidate>
-                <input type="text" name="website" id="hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
-                <input type="text" id="city-input" maxlength="100" required placeholder="Enter city name (e.g., London, Tokyo, Hyderabad)..." aria-label="City name">
-                <button type="submit" id="search-btn">Get Weather</button>
-                <div id="weather-result" class="weather-result" role="status" aria-live="polite"></div>
-            </form>
+                <!-- Beat 1: Hero -->
+                <div class="story-hero" id="hero-block">
+                    <div class="story-eyebrow">
+                        <span class="eyebrow-ring" aria-hidden="true"></span>
+                        <span id="hero-eyebrow" data-scramble-text="WEATHER INTELLIGENCE">WEATHER INTELLIGENCE</span>
+                    </div>
+                    <h1 class="hero-title" id="hero-title" data-scramble-text="Live Weather Telemetry&#10;&amp; Hazard Routing">Live Weather Telemetry<br>&amp; Hazard Routing</h1>
+                    <p class="hero-subtitle" id="hero-subtitle">Check current city conditions, inspect live precipitation layers on a 2D map or 3D globe, and run local SOS coordinate broadcasts.</p>
 
-            <button type="button" class="secondary-hero-btn" id="ai-modal-btn">Open Weather Assistant</button>
+                    <form class="weather-widget" id="weather-search-form" novalidate>
+                        <input type="text" name="website" id="hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+                        <input type="text" id="city-input" maxlength="100" required placeholder="Enter city name (e.g., London, Tokyo, Hyderabad)..." aria-label="City name">
+                        <button type="submit" id="search-btn" class="pill-cta-primary">
+                            <span>Get Weather</span>
+                            <span class="cta-plus-disc" aria-hidden="true">+</span>
+                        </button>
+                        <div id="weather-result" class="weather-result" role="status" aria-live="polite"></div>
+                    </form>
+
+                    <div class="hero-actions-row">
+                        <button type="button" class="secondary-hero-btn" id="ai-modal-btn">Open Weather Assistant</button>
+                        <span class="scroll-cue">Scroll to explore story &darr;</span>
+                    </div>
+                </div>
+
+                <!-- Beat 4: Section B -->
+                <div class="story-sec-b" id="section-b">
+                    <div class="story-eyebrow">
+                        <span class="eyebrow-ring" aria-hidden="true"></span>
+                        <span id="sec-b-eyebrow" data-scramble-text="ABOUT THE PLATFORM">ABOUT THE PLATFORM</span>
+                    </div>
+                    <h2>
+                        <span id="sec-b-title-1" data-scramble-text="One Platform.">One Platform.</span><br>
+                        <span id="sec-b-title-2" data-scramble-text="Endless Atmospheric Insight.">Endless Atmospheric Insight.</span>
+                    </h2>
+                    <p id="sec-b-body">We unify live OpenWeatherMap telemetry, precipitation radar overlays, 3D global coordinate tracking, and specialized AI assistants in a single workspace.</p>
+                </div>
+
+                <!-- Beat 8: Section C -->
+                <div class="story-sec-c" id="section-c">
+                    <div class="story-eyebrow" style="justify-content: center;">
+                        <span class="eyebrow-ring" aria-hidden="true"></span>
+                        <span id="sec-c-eyebrow" data-scramble-text="THE SOLUTION">THE SOLUTION</span>
+                    </div>
+                    <h2>
+                        <span id="sec-c-title-1" data-scramble-text="Real-Time Weather &amp; Safety">Real-Time Weather &amp; Safety</span><br>
+                        <span id="sec-c-title-2" data-scramble-text="Starts Here">Starts Here</span>
+                    </h2>
+                </div>
+
+                <!-- Beat 12: Telemetry Dashboard Rising from Radial Iris -->
+                <div class="story-dash-wrap">
+                    <div class="dash-card" id="dashboard-card" aria-label="AtmosVision Telemetry Command Dashboard">
+                        <aside class="dash-sidebar" aria-label="Dashboard sections">
+                            <a href="#home" class="dash-nav-item is-active">Dashboard</a>
+                            <a href="#radar" class="dash-nav-item">Radar &amp; Map</a>
+                            <a href="#disaster-mesh" class="dash-nav-item">SOS Mesh</a>
+                            <a href="#globe" class="dash-nav-item">3D Globe</a>
+                            <a href="#services" class="dash-nav-item">Assistants</a>
+                            <button type="button" class="dash-nav-item" id="dash-account-btn">Account</button>
+                        </aside>
+                        <div class="dash-main">
+                            <div class="dash-kpi-row">
+                                <div class="dash-kpi">
+                                    <div class="dash-kpi-label">Temperature</div>
+                                    <div class="dash-kpi-val" id="dash-kpi-temp">--&deg;C</div>
+                                </div>
+                                <div class="dash-kpi">
+                                    <div class="dash-kpi-label">Humidity</div>
+                                    <div class="dash-kpi-val" id="dash-kpi-humidity">--%</div>
+                                </div>
+                                <div class="dash-kpi">
+                                    <div class="dash-kpi-label">Wind Speed</div>
+                                    <div class="dash-kpi-val" id="dash-kpi-wind">-- m/s</div>
+                                </div>
+                                <div class="dash-kpi">
+                                    <div class="dash-kpi-label">AI Agents</div>
+                                    <div class="dash-kpi-val" id="dash-kpi-agents">5 Active</div>
+                                </div>
+                                <div class="dash-chips">
+                                    <span class="dash-chip">Live</span>
+                                    <span class="dash-chip">Telemetry</span>
+                                </div>
+                            </div>
+
+                            <div class="dash-alert-bar">
+                                <div>
+                                    <strong id="dash-city-label">AtmosVision Command Ready</strong>
+                                    <span id="dash-condition-label">Search a city above or continue scrolling into Radar &amp; Map</span>
+                                </div>
+                                <button type="button" class="dash-alert-btn" id="dash-open-assistant">Open Weather Assistant &rarr;</button>
+                            </div>
+
+                            <div class="dash-body-grid">
+                                <div class="dash-panel">
+                                    <div class="dash-panel-title">Atmospheric Stability Index</div>
+                                    <div class="dash-bars" aria-hidden="true">
+                                        <div class="dash-bar-col"><div class="dash-bar-fill" style="height: 86%;"></div><span class="dash-bar-label">06h</span></div>
+                                        <div class="dash-bar-col"><div class="dash-bar-fill" style="height: 58%;"></div><span class="dash-bar-label">09h</span></div>
+                                        <div class="dash-bar-col"><div class="dash-bar-fill" style="height: 36%;"></div><span class="dash-bar-label">12h</span></div>
+                                        <div class="dash-bar-col"><div class="dash-bar-fill" style="height: 24%;"></div><span class="dash-bar-label">15h</span></div>
+                                        <div class="dash-bar-col"><div class="dash-bar-fill" style="height: 14%;"></div><span class="dash-bar-label">18h</span></div>
+                                    </div>
+                                </div>
+
+                                <div class="dash-panel">
+                                    <div class="dash-panel-title">Live Operations &amp; Quick Assistants</div>
+                                    <div class="dash-news-list">
+                                        <div class="dash-news-item">Precipitation radar layer synced with 2D coordinate queries</div>
+                                        <div class="dash-news-item">Isolated device-level SOS mesh authorization active</div>
+                                    </div>
+                                    <div class="dash-tiles-grid">
+                                        <button type="button" class="dash-tile" data-service="srv-disaster"><small>Safety</small><span>Hazard Alerts</span></button>
+                                        <button type="button" class="dash-tile" data-service="srv-trip"><small>Transit</small><span>Route Planner</span></button>
+                                        <button type="button" class="dash-tile" data-service="srv-agri"><small>Agriculture</small><span>Agri-Weather</span></button>
+                                        <button type="button" class="dash-tile" data-service="srv-aero"><small>Aviation</small><span>Aero &amp; Marine</span></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
     <section class="radar-section" id="radar">
+        <div class="section-header-inline">
+            <div class="story-eyebrow"><span class="eyebrow-ring" aria-hidden="true"></span><span>01 &middot; LIVE RADAR &amp; SPATIAL AGENT</span></div>
+            <h2>Interactive Weather Radar &amp; Map Intelligence</h2>
+        </div>
         <div class="split-screen">
             <div class="map-container">
                 <div id="weather-animation-box" class="weather-box default" style="display: none;"></div>
@@ -137,6 +267,7 @@
     <section class="disaster-section" id="disaster-mesh">
         <div class="disaster-container">
             <div class="disaster-info">
+                <div class="story-eyebrow"><span class="eyebrow-ring" aria-hidden="true"></span><span>02 &middot; SOS MESH &amp; DISASTER MANAGEMENT</span></div>
                 <h2>Disaster Mesh Routing Simulation</h2>
                 <p>Severe weather frequently disrupts cellular infrastructure. This module demonstrates a local relay path between your device coordinates, an intermediate repeater node, and a rescue gateway, and prepares a formatted emergency SMS payload.</p>
 
@@ -166,12 +297,14 @@
     </section>
 
     <section class="globe-section" id="globe">
+        <div class="story-eyebrow"><span class="eyebrow-ring" aria-hidden="true"></span><span>03 &middot; 3D COORDINATE INSPECTOR</span></div>
         <h2>3D Global Weather Explorer</h2>
         <p>Rotate the globe and click any coordinate on the latitude/longitude grid to inspect current atmospheric conditions.</p>
         <div id="globe-viz-container" aria-label="Interactive 3D weather globe"></div>
     </section>
 
     <section class="services-section" id="services">
+        <div class="story-eyebrow" style="justify-content: center;"><span class="eyebrow-ring" aria-hidden="true"></span><span>04 &middot; AI SPECIALISTS</span></div>
         <h2 class="section-title">Specialized Weather Assistants</h2>
         <div class="services-grid">
             <div class="service-card" id="srv-disaster" tabindex="0" role="button">
@@ -205,6 +338,7 @@
     <section class="about-section" id="about">
         <div class="about-shell">
             <div class="about-content">
+                <div class="story-eyebrow"><span class="eyebrow-ring" aria-hidden="true"></span><span>05 &middot; ABOUT ATMOSVISION</span></div>
                 <h2>About AtmosVision</h2>
                 <p>AtmosVision combines live OpenWeatherMap readings, precipitation radar overlays, a 3D coordinate globe, and focused weather assistants in one workspace. Each tool is designed to answer practical atmospheric and route questions without clutter.</p>
             </div>
@@ -276,7 +410,7 @@
     </div>
 
     <div id="cookie-banner" class="cookie-banner" style="display: none;" role="region" aria-label="Cookie and storage preferences">
-        <p>AtmosVision uses local storage for offline caching, optional emergency profile details, and anonymous aggregate traffic counts. See our <a href="/privacy#cookies">Privacy Policy</a>.</p>
+        <p>AtmosVision uses local storage for offline caching and anonymous aggregate traffic counts, plus isolated <code>HttpOnly</code> session cookies when you sign in. See our <a href="/privacy#cookies">Privacy Policy</a>.</p>
         <div class="cookie-actions">
             <button type="button" id="cookie-accept-btn" class="cookie-accept-btn">Accept</button>
             <button type="button" id="cookie-decline-btn" class="cookie-decline-btn">Decline</button>

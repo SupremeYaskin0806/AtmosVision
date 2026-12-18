@@ -174,6 +174,16 @@ document.addEventListener('DOMContentLoaded', () => {
                             <span><strong>Wind:</strong> ${escapeHtml(data.wind_speed)} m/s</span>
                         </div>
                     </div>`;
+                const kpiTemp = document.getElementById('dash-kpi-temp');
+                const kpiHum = document.getElementById('dash-kpi-humidity');
+                const kpiWind = document.getElementById('dash-kpi-wind');
+                const dashCity = document.getElementById('dash-city-label');
+                const dashCond = document.getElementById('dash-condition-label');
+                if (kpiTemp) kpiTemp.textContent = `${data.temperature}°C`;
+                if (kpiHum) kpiHum.textContent = `${data.humidity}%`;
+                if (kpiWind) kpiWind.textContent = `${data.wind_speed} m/s`;
+                if (dashCity) dashCity.textContent = `${data.city}${data.country ? `, ${data.country}` : ''}`;
+                if (dashCond) dashCond.textContent = `${data.description} · Live OpenWeatherMap reading`;
                 trackAnalytics('weather_search');
             } else {
                 resultDiv.innerHTML = `<span class="weather-error">${escapeHtml(data.error || 'Unable to fetch weather.')}</span>`;
@@ -305,6 +315,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (chatModal) chatModal.style.display = 'flex';
         if (chatInput) chatInput.focus();
     }
+
+    const dashOpenBtn = document.getElementById('dash-open-assistant');
+    if (dashOpenBtn) dashOpenBtn.addEventListener('click', () => openChatModal('general'));
+    document.querySelectorAll('.dash-tile[data-service]').forEach((tile) => {
+        tile.addEventListener('click', () => openChatModal(tile.dataset.service));
+    });
 
     if (aiBtn) aiBtn.addEventListener('click', () => openChatModal('general'));
     if (navChatBtn) navChatBtn.addEventListener('click', () => openChatModal('general'));
@@ -839,7 +855,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (tabLoginBtn) tabLoginBtn.addEventListener('click', () => setAuthTab('login'));
     if (tabRegisterBtn) tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
+    const dashAccountBtn = document.getElementById('dash-account-btn');
     if (loginBtn) loginBtn.addEventListener('click', () => openAuthModal('login'));
+    if (dashAccountBtn) dashAccountBtn.addEventListener('click', () => openAuthModal('login'));
     if (mobileEditBtn) mobileEditBtn.addEventListener('click', () => openAuthModal('login'));
     if (closeLoginBtn) closeLoginBtn.addEventListener('click', closeAuthModal);
     if (closeAccountBtn) closeAccountBtn.addEventListener('click', closeAuthModal);
