@@ -324,7 +324,8 @@ section {
     background: radial-gradient(ellipse at 72% 48%, rgba(231, 189, 100, 0.08) 0%, var(--stage-bg) 72%);
 }
 
-#fibres-canvas {
+#fibres-canvas,
+#weather-fx-canvas {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -332,6 +333,10 @@ section {
     display: block;
     pointer-events: none;
     z-index: 1;
+}
+
+#weather-fx-canvas {
+    z-index: 2;
 }
 
 .story-eyebrow {
@@ -360,14 +365,143 @@ section {
     transition: opacity 0.08s linear;
 }
 
-/* Hero Overlay (left 71u, vertically centred minus 185u) */
-.story-hero {
+/* Split Hero Grid (Search Left, Live Weather Data Right over Fibres + Weather FX) */
+.hero-stage-grid {
     position: absolute;
-    left: max(20px, calc(71 * var(--u)));
-    top: calc(50% - max(120px, calc(185 * var(--u))));
-    width: min(calc(620 * var(--u)), calc(100% - 40px));
+    inset: 0;
+    padding: max(84px, calc(112 * var(--u))) max(24px, calc(71 * var(--u))) max(24px, calc(48 * var(--u)));
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    align-items: center;
+    gap: max(24px, calc(56 * var(--u)));
     z-index: 4;
     will-change: transform, opacity;
+}
+
+.story-hero {
+    position: relative;
+    max-width: max(360px, calc(620 * var(--u)));
+    min-width: 0;
+}
+
+.hero-weather-panel {
+    justify-self: end;
+    width: 100%;
+    max-width: max(340px, calc(470 * var(--u)));
+    background: rgba(21, 18, 16, 0.56);
+    border: 1px solid var(--line-strong);
+    border-radius: max(16px, calc(20 * var(--u)));
+    padding: max(18px, calc(24 * var(--u)));
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(247, 230, 196, 0.14);
+    transition: opacity 0.35s ease, border-color 0.25s ease;
+}
+
+.weather-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.weather-panel-eyebrow {
+    margin-bottom: 0 !important;
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+}
+
+.weather-status-pill {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(247, 230, 196, 0.08);
+    border: 1px solid var(--line);
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+.weather-status-pill.is-live {
+    background: rgba(231, 189, 100, 0.18);
+    border-color: var(--fibre-gold);
+    color: var(--fibre-hi);
+}
+
+.weather-standby {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+@keyframes orbSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.weather-orb {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--fibre-hi);
+    background: radial-gradient(circle at 40% 40%, rgba(247, 230, 196, 0.22), rgba(165, 110, 54, 0.12) 65%, transparent);
+    box-shadow: 0 0 28px rgba(231, 189, 100, 0.22);
+}
+
+.weather-orb-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px dashed rgba(231, 189, 100, 0.55);
+    animation: orbSpin 18s linear infinite;
+}
+
+.weather-orb-ring--inner {
+    inset: 7px;
+    border-style: solid;
+    border-color: rgba(247, 230, 196, 0.25);
+    animation-direction: reverse;
+    animation-duration: 12s;
+}
+
+.weather-standby-text {
+    font-size: 0.92rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+}
+
+.quick-city-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.quick-city-chip {
+    background: rgba(247, 230, 196, 0.06);
+    border: 1px solid var(--line);
+    color: var(--fibre-hi);
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.16s var(--e-out);
+}
+
+.quick-city-chip:hover {
+    background: rgba(231, 189, 100, 0.2);
+    border-color: var(--fibre-gold);
+    transform: translateY(-1px);
 }
 
 .hero-title {
@@ -387,7 +521,7 @@ section {
     margin-bottom: max(18px, calc(26 * var(--u)));
 }
 
-/* Energy Fibres Pill Search + Gold "+" Disc CTA */
+/* Energy Fibres Pill Search + Gold "+" Disc CTA (City Input Only) */
 .weather-widget {
     position: relative;
     background: rgba(21, 18, 16, 0.84);
@@ -395,12 +529,12 @@ section {
     border-radius: var(--radius-pill);
     padding: 6px 6px 6px 18px;
     width: 100%;
-    max-width: max(340px, calc(560 * var(--u)));
+    max-width: max(340px, calc(540 * var(--u)));
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
@@ -408,7 +542,7 @@ section {
 
 .weather-widget input[type="text"] {
     flex: 1;
-    min-width: 180px;
+    min-width: 0;
     padding: 10px 8px;
     background: transparent;
     border: none;
@@ -495,33 +629,71 @@ section {
 }
 
 .weather-result-card {
-    margin: 6px 8px 8px 0;
-    padding: 14px 16px;
-    border-radius: 16px;
-    background: rgba(21, 18, 16, 0.92);
-    border: 1px solid var(--line-strong);
+    margin: 0;
+    padding: 4px 0 0;
     font-variant-numeric: tabular-nums;
+    animation: riseIn 0.28s var(--e-out) both;
+}
+
+.weather-result-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
 }
 
 .weather-result-city {
     font-weight: 500;
-    font-size: 1.08rem;
+    font-size: 1.25rem;
     color: var(--fibre-hi);
-    margin-bottom: 10px;
+    margin-bottom: 4px;
+}
+
+.weather-result-desc {
+    font-size: 0.88rem;
+    color: var(--ink-muted);
+}
+
+.weather-result-temp-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.weather-result-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--fibre-hi);
+    background: rgba(231, 189, 100, 0.14);
+    border: 1px solid var(--line-strong);
+}
+
+.weather-result-temp {
+    font-size: 1.85rem;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.02em;
 }
 
 .weather-result-metrics {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    font-size: 0.86rem;
+    font-size: 0.84rem;
+    margin-bottom: 14px;
 }
 
 .weather-result-metrics span {
     background: rgba(247, 230, 196, 0.06);
     border: 1px solid var(--line);
-    padding: 5px 11px;
-    border-radius: var(--radius-pill);
+    padding: 8px 12px;
+    border-radius: 12px;
 }
 
 .weather-result-metrics strong {
@@ -529,9 +701,30 @@ section {
     font-weight: 600;
 }
 
+.weather-radar-jump-btn {
+    width: 100%;
+    padding: 10px 16px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--line-strong);
+    background: rgba(231, 189, 100, 0.14);
+    color: var(--fibre-hi);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.weather-radar-jump-btn:hover {
+    background: var(--fibre-gold);
+    color: #0e0904;
+    border-color: var(--fibre-gold);
+}
+
 .weather-error {
     display: inline-block;
-    padding: 4px 8px;
+    padding: 6px 0;
     color: #ff948e;
     font-weight: 500;
 }
@@ -2134,16 +2327,31 @@ section {
         justify-content: center;
     }
 
+    .hero-stage-grid {
+        grid-template-columns: 1fr;
+        align-content: center;
+        gap: 16px;
+        padding: 78px 18px 20px;
+        overflow-y: auto;
+    }
+
     .story-hero {
-        left: 22px;
-        right: 22px;
-        width: auto;
-        top: auto;
-        bottom: 10vh;
+        max-width: none;
+        width: 100%;
+    }
+
+    .hero-weather-panel {
+        justify-self: stretch;
+        max-width: none;
+        padding: 16px;
+    }
+
+    .weather-orb {
+        display: none;
     }
 
     .hero-title {
-        font-size: clamp(1.7rem, 7.6vw, 2.35rem);
+        font-size: clamp(1.6rem, 7vw, 2.2rem);
     }
 
     .weather-widget {

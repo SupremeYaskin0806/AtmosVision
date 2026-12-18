@@ -258,8 +258,8 @@
         if (!gl) return null;
 
         const hasFloat = !!gl.getExtension('EXT_color_buffer_float');
-        const texInternal = hasFloat ? gl.RGBA16F : gl.RGBA8;
-        const texType = hasFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+        let texInternal = hasFloat ? gl.RGBA16F : gl.RGBA8;
+        let texType = hasFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
 
         function compile(type, src) {
             const sh = gl.createShader(type);
@@ -448,11 +448,11 @@
                            * (uWaveAmp / 0.14);
                 float droopTerm = uDroop * uRatio * uRatio;
                 float heading = theta0 * bend + curlExtra + wave;
-                // Gravity pulls downward (-y); cap heading at -1.62 rad
-                float vy = sin(heading) - droopTerm;
-                float vx = -cos(heading);
-                float ang = atan(vy, -vx);
-                ang = max(ang, -1.62);
+                // Gravity pulls downward (-y); keep fan heading aimed cleanly into left hemisphere
+                float clampedHead = clamp(heading, -1.38, 1.38);
+                float vy = sin(clampedHead) - droopTerm;
+                float vx = max(0.08, cos(clampedHead));
+                float ang = max(atan(vy, vx), -1.56);
                 vec3 dir = vec3(-cos(ang) * cos(az * 0.22), sin(ang), sin(az) * 0.55 + closePass * 0.95 * uRatio);
                 pos += normalize(dir) * ds;
             }
@@ -461,7 +461,8 @@
                 float ragged = uWallX + (aSeed2.x - 0.5) * 0.035;
                 float projX = 0.5 + pos.x / (2.0 * uFovHalfTan * (uCamZ - pos.z) * uAspect);
                 if (projX < ragged) {
-                    float edge = smoothstep(ragged, ragged - max(0.015, uWallSoft), projX);
+                    float edgeMin = ragged - max(0.015, uWallSoft);
+                    float edge = 1.0 - smoothstep(edgeMin, ragged, projX);
                     wallFade = mix(1.0, uWallDim, edge);
                 }
             }
@@ -602,10 +603,10 @@
             float finalWidth = max(0.6, baseWidth + blurWidth);
             float dofFade = baseWidth / max(0.6, finalWidth);
 
-            vec2 offsetNdc = (normPx * side * finalWidth) / uRes;
+            vec2 offsetNdc = (normPx * side * finalWidth * 2.0) / uRes;
             gl_Position = vec4(ndcCur + offsetNdc, 0.0, 1.0);
 
-            float tipFade = smoothstep(1.0, 0.94, t) * smoothstep(0.0, 0.025, t);
+            float tipFade = (1.0 - smoothstep(0.94, 1.0, t)) * smoothstep(0.0, 0.025, t);
             float randBright = 0.55 + 0.9 * aSeed2.z;
 
             vCross = side;
@@ -754,9 +755,10 @@
                                * (uWaveAmp / 0.14);
                     float droopTerm = uDroop * uRatio * uRatio;
                     float heading = theta0 * bend + curlExtra + wave;
-                    float vy = sin(heading) - droopTerm;
-                    float vx = -cos(heading);
-                    float ang = max(atan(vy, -vx), -1.62);
+                    float clampedHead = clamp(heading, -1.38, 1.38);
+                    float vy = sin(clampedHead) - droopTerm;
+                    float vx = max(0.08, cos(clampedHead));
+                    float ang = max(atan(vy, vx), -1.56);
                     vec3 dir = vec3(-cos(ang) * cos(az * 0.22), sin(ang), sin(az) * 0.55);
                     pos += normalize(dir) * ds;
 
@@ -812,7 +814,7 @@
                 cp.x / (wDepth * uFovHalfTan * uAspect),
                 cp.y / (wDepth * uFovHalfTan)
             );
-            vec2 offset = (aQuad * sizePx * uDpr) / uRes;
+            vec2 offset = (aQuad * sizePx * uDpr * 2.0) / uRes;
             gl_Position = vec4(ndc + offset, 0.0, 1.0);
             vAlpha = alpha;
         }`;
@@ -1046,6 +1048,24 @@
                 eA: makeTarget(w8, h8),
                 eB: makeTarget(w8, h8)
             };
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, targets.scene.fbo);
+            if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && texInternal !== gl.RGBA8) {
+                Object.values(targets).forEach((t) => {
+                    gl.deleteTexture(t.tex);
+                    gl.deleteFramebuffer(t.fbo);
+                });
+                texInternal = gl.RGBA8;
+                texType = gl.UNSIGNED_BYTE;
+                targets = {
+                    scene: makeTarget(width, height),
+                    qA: makeTarget(w4, h4),
+                    qB: makeTarget(w4, h4),
+                    eA: makeTarget(w8, h8),
+                    eB: makeTarget(w8, h8)
+                };
+            }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         }
 
         resize();
@@ -1327,24 +1347,214 @@
     }
 
     // =========================================================
-    // 5. STORY CONTROLLER & INTRO CHOREOGRAPHY
+    // 5. GOLD WEATHER-SYNCED ATMOSPHERIC FX OVERLAY
+    // =========================================================
+    function initWeatherFx(fxCanvas) {
+        if (!fxCanvas) return { setCondition: () => {}, resize: () => {}, render: () => {} };
+        const ctx = fxCanvas.getContext('2d');
+        if (!ctx) return { setCondition: () => {}, resize: () => {}, render: () => {} };
+
+        let mode = 'ambient';
+        let w = 1;
+        let h = 1;
+        let dpr = 1;
+
+        const drops = Array.from({ length: 95 }, () => ({
+            x: Math.random(),
+            y: Math.random(),
+            len: 0.02 + Math.random() * 0.045,
+            speed: 0.35 + Math.random() * 0.55,
+            size: 1 + Math.random() * 2.2,
+            alpha: 0.15 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2
+        }));
+
+        const clouds = Array.from({ length: 9 }, (_, idx) => ({
+            x: 0.42 + (idx % 3) * 0.18 + Math.random() * 0.08,
+            y: 0.18 + Math.floor(idx / 3) * 0.24 + Math.random() * 0.08,
+            rx: 0.12 + Math.random() * 0.12,
+            ry: 0.06 + Math.random() * 0.06,
+            speed: 0.008 + Math.random() * 0.012,
+            phase: Math.random() * Math.PI * 2
+        }));
+
+        function setCondition(desc) {
+            const s = String(desc || '').toLowerCase();
+            if (/thunder|storm|lightning/.test(s)) mode = 'thunderstorm';
+            else if (/rain|drizzle|shower/.test(s)) mode = 'rain';
+            else if (/snow|sleet|ice|blizzard/.test(s)) mode = 'snow';
+            else if (/cloud|overcast|mist|fog|haze|smoke/.test(s)) mode = 'clouds';
+            else if (/clear|sun/.test(s)) mode = 'clear';
+            else if (/wind|breeze|gale/.test(s)) mode = 'wind';
+            else mode = 'ambient';
+        }
+
+        function resize() {
+            dpr = Math.min(window.devicePixelRatio || 1, 1.6);
+            w = Math.max(1, Math.floor(fxCanvas.clientWidth * dpr));
+            h = Math.max(1, Math.floor(fxCanvas.clientHeight * dpr));
+            fxCanvas.width = w;
+            fxCanvas.height = h;
+        }
+
+        resize();
+
+        function render(t, opacity) {
+            ctx.clearRect(0, 0, w, h);
+            if (opacity <= 0.01) return;
+
+            ctx.save();
+            ctx.globalAlpha = opacity;
+            ctx.globalCompositeOperation = 'lighter';
+
+            // Focus glow softly behind the right-side weather panel
+            const cx = w * 0.74;
+            const cy = h * 0.48;
+            const baseGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.42);
+            baseGrad.addColorStop(0, 'rgba(231, 189, 100, 0.14)');
+            baseGrad.addColorStop(0.5, 'rgba(165, 110, 54, 0.05)');
+            baseGrad.addColorStop(1, 'rgba(14, 9, 4, 0)');
+            ctx.fillStyle = baseGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            if (mode === 'clear') {
+                // Warm solar corona rays + rising embers
+                ctx.save();
+                ctx.translate(cx, cy - h * 0.06);
+                ctx.rotate(t * 0.08);
+                for (let i = 0; i < 12; i++) {
+                    ctx.rotate((Math.PI * 2) / 12);
+                    const rg = ctx.createLinearGradient(0, 0, w * 0.28, 0);
+                    rg.addColorStop(0, 'rgba(247, 230, 196, 0.20)');
+                    rg.addColorStop(0.55, 'rgba(231, 189, 100, 0.08)');
+                    rg.addColorStop(1, 'rgba(165, 110, 54, 0)');
+                    ctx.fillStyle = rg;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -4 * dpr);
+                    ctx.lineTo(w * 0.28, -26 * dpr);
+                    ctx.lineTo(w * 0.28, 26 * dpr);
+                    ctx.lineTo(0, 4 * dpr);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            if (mode === 'clouds' || mode === 'thunderstorm' || mode === 'ambient') {
+                clouds.forEach((c) => {
+                    const px = ((c.x + t * c.speed) % 0.65 + 0.38) * w;
+                    const py = (c.y + Math.sin(t * 0.4 + c.phase) * 0.015) * h;
+                    const rad = Math.max(w * c.rx, h * c.ry);
+                    const cg = ctx.createRadialGradient(px, py, 0, px, py, rad);
+                    const cloudStrength = mode === 'clouds' ? 0.14 : 0.075;
+                    cg.addColorStop(0, `rgba(247, 230, 196, ${cloudStrength})`);
+                    cg.addColorStop(0.5, `rgba(231, 189, 100, ${cloudStrength * 0.55})`);
+                    cg.addColorStop(1, 'rgba(165, 110, 54, 0)');
+                    ctx.fillStyle = cg;
+                    ctx.beginPath();
+                    ctx.ellipse(px, py, w * c.rx, h * c.ry, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            if (mode === 'thunderstorm') {
+                const flash = Math.pow(Math.max(0, Math.sin(t * 2.3) * Math.sin(t * 7.1)), 12);
+                if (flash > 0.05) {
+                    const lg = ctx.createRadialGradient(cx, h * 0.25, 0, cx, h * 0.25, w * 0.45);
+                    lg.addColorStop(0, `rgba(247, 230, 196, ${0.32 * flash})`);
+                    lg.addColorStop(1, 'rgba(231, 189, 100, 0)');
+                    ctx.fillStyle = lg;
+                    ctx.fillRect(0, 0, w, h);
+                }
+            }
+
+            if (mode === 'rain' || mode === 'thunderstorm') {
+                ctx.lineCap = 'round';
+                drops.forEach((d) => {
+                    const px = ((d.x + t * 0.08) % 1.0) * w;
+                    const py = ((d.y + t * d.speed) % 1.0) * h;
+                    const dx = -d.len * h * 0.22;
+                    const dy = d.len * h;
+                    const grad = ctx.createLinearGradient(px, py, px + dx, py + dy);
+                    grad.addColorStop(0, 'rgba(165, 110, 54, 0)');
+                    grad.addColorStop(0.7, `rgba(231, 189, 100, ${d.alpha})`);
+                    grad.addColorStop(1, `rgba(247, 230, 196, ${Math.min(1, d.alpha * 1.4)})`);
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 1.4 * dpr;
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(px + dx, py + dy);
+                    ctx.stroke();
+                });
+            } else if (mode === 'snow') {
+                drops.forEach((d) => {
+                    const px = ((d.x + Math.sin(t * 0.7 + d.phase) * 0.03 + t * 0.015) % 1.0) * w;
+                    const py = ((d.y + t * d.speed * 0.22) % 1.0) * h;
+                    ctx.fillStyle = `rgba(247, 230, 196, ${d.alpha * 0.9})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, d.size * dpr * 1.3, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            } else if (mode === 'wind') {
+                ctx.lineCap = 'round';
+                drops.slice(0, 48).forEach((d) => {
+                    const px = ((d.x + t * d.speed * 0.45) % 1.0) * w;
+                    const py = (d.y + Math.sin(t * 1.8 + d.phase) * 0.015) * h;
+                    const span = (0.04 + d.len) * w;
+                    const wg = ctx.createLinearGradient(px, py, px + span, py);
+                    wg.addColorStop(0, 'rgba(165, 110, 54, 0)');
+                    wg.addColorStop(0.6, `rgba(231, 189, 100, ${d.alpha * 0.65})`);
+                    wg.addColorStop(1, 'rgba(247, 230, 196, 0)');
+                    ctx.strokeStyle = wg;
+                    ctx.lineWidth = 1.3 * dpr;
+                    ctx.beginPath();
+                    ctx.moveTo(px, py);
+                    ctx.lineTo(px + span, py - 4 * dpr);
+                    ctx.stroke();
+                });
+            } else {
+                // Warm floating gold dust motes & atmospheric wind filaments
+                drops.slice(0, 56).forEach((d, idx) => {
+                    const px = ((d.x - t * 0.022 * d.speed + 10) % 1.0) * w;
+                    const py = ((d.y + Math.sin(t * 0.6 + d.phase) * 0.02 + 1) % 1.0) * h;
+                    const r = d.size * dpr * (idx % 5 === 0 ? 1.8 : 1.0);
+                    ctx.fillStyle = `rgba(247, 230, 196, ${d.alpha * 0.55})`;
+                    ctx.beginPath();
+                    ctx.arc(px, py, r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            ctx.restore();
+        }
+
+        return { setCondition, resize, render };
+    }
+
+    // =========================================================
+    // 6. STORY CONTROLLER & INTRO CHOREOGRAPHY
     // =========================================================
     document.addEventListener('DOMContentLoaded', () => {
         const track = document.getElementById('track');
         const stage = document.getElementById('stage');
         const canvas = document.getElementById('fibres-canvas');
+        const fxCanvas = document.getElementById('weather-fx-canvas');
         if (!track || !stage) return;
 
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const renderer = initWebGL2Fibres(canvas);
+        const weatherFx = initWeatherFx(fxCanvas);
+        window.setHeroWeatherFx = (desc) => weatherFx.setCondition(desc);
 
         const navbar = document.getElementById('main-navbar');
+        const heroGrid = document.getElementById('hero-stage-grid');
         const heroBlock = document.getElementById('hero-block');
+        const heroPanel = document.getElementById('hero-weather-panel');
         const heroEyebrow = document.getElementById('hero-eyebrow');
         const heroTitle = document.getElementById('hero-title');
         const heroSub = document.getElementById('hero-subtitle');
         const heroWidget = document.getElementById('weather-search-form');
-        const heroBtn2 = document.getElementById('ai-modal-btn');
+        const heroActions = document.getElementById('hero-actions-row');
 
         const secB = document.getElementById('section-b');
         const secBEyebrow = document.getElementById('sec-b-eyebrow');
@@ -1386,6 +1596,7 @@
             const u = (w <= 820 || w < h) ? (w / 430) : Math.min(w / 1440, h / 900);
             document.documentElement.style.setProperty('--u', `${u}px`);
             if (renderer) renderer.resize();
+            weatherFx.resize();
         }
 
         updateCssUnit();
@@ -1414,20 +1625,26 @@
 
             const wipeProg = reducedMotion ? 1 : easeOutCubic((elapsed - 0.83) / 0.30);
             if (heroWidget) {
-                const insetRight = Math.max(0, (1 - wipeProg) * 100);
-                heroWidget.style.clipPath = `inset(0 ${insetRight.toFixed(2)}% 0 0 round 999px)`;
+                if (wipeProg >= 0.995) {
+                    heroWidget.style.clipPath = 'none';
+                } else {
+                    const insetRight = Math.max(0, (1 - wipeProg) * 100);
+                    heroWidget.style.clipPath = `inset(0 ${insetRight.toFixed(2)}% 0 0 round 999px)`;
+                }
                 heroWidget.style.opacity = elapsed >= 0.80 || reducedMotion ? '1' : '0';
             }
             if (heroSub) heroSub.style.opacity = String(reducedMotion ? 1 : smoothstep(0.97, 1.30, elapsed));
-            if (heroBtn2) heroBtn2.style.opacity = String(reducedMotion ? 1 : smoothstep(1.17, 1.30, elapsed));
+            if (heroActions) heroActions.style.opacity = String(reducedMotion ? 1 : smoothstep(1.10, 1.35, elapsed));
+            if (heroPanel) heroPanel.style.opacity = String(reducedMotion ? 1 : smoothstep(0.65, 1.15, elapsed));
 
-            // Hero scroll exit (3.6 -> 3.95)
+            // Hero + Right Weather Panel scroll exit (3.6 -> 3.95)
             const heroExit = smoothstep(3.6, 3.95, tau);
-            if (heroBlock) {
+            const heroContainer = heroGrid || heroBlock;
+            if (heroContainer) {
                 const ty = -heroExit * 75;
-                heroBlock.style.transform = `translate3d(0, ${ty.toFixed(2)}vh, 0)`;
-                heroBlock.style.opacity = String(1 - heroExit);
-                heroBlock.style.pointerEvents = heroExit > 0.8 ? 'none' : 'auto';
+                heroContainer.style.transform = `translate3d(0, ${ty.toFixed(2)}vh, 0)`;
+                heroContainer.style.opacity = String(1 - heroExit);
+                heroContainer.style.pointerEvents = heroExit > 0.8 ? 'none' : 'auto';
             }
 
             // Section B (4.8 -> 7.9)
@@ -1539,6 +1756,8 @@
                     irisAlpha: trIrisAlpha(tau)
                 });
             }
+
+            weatherFx.render(elapsed, (1 - heroExit) * (reducedMotion ? 0.55 : 1.0));
 
             requestAnimationFrame(tick);
         }

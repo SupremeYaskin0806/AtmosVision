@@ -94,30 +94,61 @@
         <div id="track">
             <div id="stage">
                 <canvas id="fibres-canvas" aria-hidden="true"></canvas>
+                <canvas id="weather-fx-canvas" aria-hidden="true"></canvas>
 
-                <!-- Beat 1: Hero -->
-                <div class="story-hero" id="hero-block">
-                    <div class="story-eyebrow">
-                        <span class="eyebrow-ring" aria-hidden="true"></span>
-                        <span id="hero-eyebrow" data-scramble-text="WEATHER INTELLIGENCE">WEATHER INTELLIGENCE</span>
+                <!-- Beat 1: Split Hero (Search on Left, Live Weather Data on Right) -->
+                <div class="hero-stage-grid" id="hero-stage-grid">
+                    <div class="story-hero" id="hero-block">
+                        <div class="story-eyebrow">
+                            <span class="eyebrow-ring" aria-hidden="true"></span>
+                            <span id="hero-eyebrow" data-scramble-text="WEATHER INTELLIGENCE">WEATHER INTELLIGENCE</span>
+                        </div>
+                        <h1 class="hero-title" id="hero-title" data-scramble-text="Live Weather Telemetry&#10;&amp; Hazard Routing">Live Weather Telemetry<br>&amp; Hazard Routing</h1>
+                        <p class="hero-subtitle" id="hero-subtitle">Check current city conditions, inspect live precipitation layers on a 2D map or 3D globe, and run local SOS coordinate broadcasts.</p>
+
+                        <form class="weather-widget" id="weather-search-form" novalidate>
+                            <input type="text" name="website" id="hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+                            <input type="text" id="city-input" maxlength="100" required placeholder="Enter city or area name (e.g., London, Tokyo, Hyderabad)..." aria-label="City or area name">
+                            <button type="submit" id="search-btn" class="pill-cta-primary">
+                                <span>Get Weather</span>
+                                <span class="cta-plus-disc" aria-hidden="true">+</span>
+                            </button>
+                        </form>
+
+                        <div class="hero-actions-row" id="hero-actions-row">
+                            <button type="button" class="secondary-hero-btn" id="ai-modal-btn">Open Weather Assistant</button>
+                            <span class="scroll-cue">Scroll to explore story &darr;</span>
+                        </div>
                     </div>
-                    <h1 class="hero-title" id="hero-title" data-scramble-text="Live Weather Telemetry&#10;&amp; Hazard Routing">Live Weather Telemetry<br>&amp; Hazard Routing</h1>
-                    <p class="hero-subtitle" id="hero-subtitle">Check current city conditions, inspect live precipitation layers on a 2D map or 3D globe, and run local SOS coordinate broadcasts.</p>
 
-                    <form class="weather-widget" id="weather-search-form" novalidate>
-                        <input type="text" name="website" id="hp-website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
-                        <input type="text" id="city-input" maxlength="100" required placeholder="Enter city name (e.g., London, Tokyo, Hyderabad)..." aria-label="City name">
-                        <button type="submit" id="search-btn" class="pill-cta-primary">
-                            <span>Get Weather</span>
-                            <span class="cta-plus-disc" aria-hidden="true">+</span>
-                        </button>
+                    <aside class="hero-weather-panel" id="hero-weather-panel" aria-label="Live weather telemetry readout">
+                        <div class="weather-panel-head">
+                            <div class="story-eyebrow weather-panel-eyebrow">
+                                <span class="eyebrow-ring" aria-hidden="true"></span>
+                                <span>LIVE ATMOSPHERIC READOUT</span>
+                            </div>
+                            <span class="weather-status-pill" id="weather-status-pill">Standby</span>
+                        </div>
+
+                        <div class="weather-standby" id="weather-standby">
+                            <div class="weather-orb" aria-hidden="true">
+                                <span class="weather-orb-ring"></span>
+                                <span class="weather-orb-ring weather-orb-ring--inner"></span>
+                                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="12" cy="12" r="4"></circle>
+                                    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                                </svg>
+                            </div>
+                            <p class="weather-standby-text">Enter a city or area in the search bar to stream real-time temperature, sky condition, humidity, and wind telemetry.</p>
+                            <div class="quick-city-row">
+                                <button type="button" class="quick-city-chip" data-city="Hyderabad">Hyderabad</button>
+                                <button type="button" class="quick-city-chip" data-city="London">London</button>
+                                <button type="button" class="quick-city-chip" data-city="Tokyo">Tokyo</button>
+                            </div>
+                        </div>
+
                         <div id="weather-result" class="weather-result" role="status" aria-live="polite"></div>
-                    </form>
-
-                    <div class="hero-actions-row">
-                        <button type="button" class="secondary-hero-btn" id="ai-modal-btn">Open Weather Assistant</button>
-                        <span class="scroll-cue">Scroll to explore story &darr;</span>
-                    </div>
+                    </aside>
                 </div>
 
                 <!-- Beat 4: Section B -->

@@ -127,12 +127,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // 3. HERO WEATHER SEARCH WIDGET
+    // 3. HERO WEATHER SEARCH WIDGET -> RIGHT PANEL
     // ==========================================
     const weatherForm = document.getElementById('weather-search-form');
     const cityInput = document.getElementById('city-input');
     const resultDiv = document.getElementById('weather-result');
+    const standbyBox = document.getElementById('weather-standby');
+    const statusPill = document.getElementById('weather-status-pill');
     const hpWebsite = document.getElementById('hp-website');
+
+    function getConditionSvg(desc) {
+        const s = String(desc || '').toLowerCase();
+        if (/thunder|storm/.test(s)) {
+            return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"></path><polyline points="13 11 9 17 15 17 11 23"></polyline></svg>';
+        }
+        if (/rain|drizzle|shower/.test(s)) {
+            return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path><line x1="8" y1="16" x2="8" y2="21"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="16" y1="16" x2="16" y2="21"></line></svg>';
+        }
+        if (/snow|sleet|ice/.test(s)) {
+            return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line></svg>';
+        }
+        if (/clear|sun/.test(s)) {
+            return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>';
+        }
+        return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>';
+    }
 
     async function fetchCityWeather(e) {
         if (e) e.preventDefault();
@@ -144,16 +163,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const city = cityInput.value.trim();
         if (!city) {
-            resultDiv.innerHTML = '<span class="weather-error">Please enter a city name.</span>';
+            if (standbyBox) standbyBox.style.display = 'none';
+            resultDiv.innerHTML = '<span class="weather-error">Please enter a city or area name.</span>';
             cityInput.focus();
             return;
         }
         if (city.length > 100 || !/^[A-Za-z0-9\s,.\-'()]{1,100}$/.test(city)) {
+            if (standbyBox) standbyBox.style.display = 'none';
             resultDiv.innerHTML = '<span class="weather-error">Enter a valid city name (letters, spaces, commas, or hyphens).</span>';
             return;
         }
 
-        resultDiv.textContent = 'Loading weather data...';
+        if (standbyBox) standbyBox.style.display = 'none';
+        if (statusPill) {
+            statusPill.textContent = 'Scanning';
+            statusPill.classList.remove('is-live');
+        }
+        resultDiv.textContent = 'Fetching live atmospheric telemetry...';
+
         try {
             const formData = new FormData();
             formData.append('city', city);
@@ -164,16 +191,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (res.ok) {
                 const countryPart = data.country ? `, ${escapeHtml(data.country)}` : '';
+                const cityLabel = `${data.city}${data.country ? `, ${data.country}` : ''}`;
+                if (statusPill) {
+                    statusPill.textContent = 'Live';
+                    statusPill.classList.add('is-live');
+                }
                 resultDiv.innerHTML = `
                     <div class="weather-result-card">
-                        <div class="weather-result-city">${escapeHtml(data.city)}${countryPart}</div>
+                        <div class="weather-result-top">
+                            <div>
+                                <div class="weather-result-city">${escapeHtml(data.city)}${countryPart}</div>
+                                <div class="weather-result-desc">${escapeHtml(data.description)}</div>
+                            </div>
+                            <div class="weather-result-temp-wrap">
+                                <span class="weather-result-icon" aria-hidden="true">${getConditionSvg(data.description)}</span>
+                                <span class="weather-result-temp">${escapeHtml(data.temperature)}&deg;C</span>
+                            </div>
+                        </div>
                         <div class="weather-result-metrics">
-                            <span><strong>Temp:</strong> ${escapeHtml(data.temperature)}&deg;C</span>
-                            <span><strong>Condition:</strong> ${escapeHtml(data.description)}</span>
                             <span><strong>Humidity:</strong> ${escapeHtml(data.humidity)}%</span>
                             <span><strong>Wind:</strong> ${escapeHtml(data.wind_speed)} m/s</span>
                         </div>
+                        <button type="button" class="weather-radar-jump-btn" id="hero-radar-jump-btn">Inspect on Radar Map &rarr;</button>
                     </div>`;
+
+                const jumpBtn = document.getElementById('hero-radar-jump-btn');
+                if (jumpBtn) {
+                    jumpBtn.addEventListener('click', () => {
+                        document.getElementById('radar')?.scrollIntoView({ behavior: 'smooth' });
+                        const mapInput = document.getElementById('map-chat-input');
+                        if (mapInput) {
+                            mapInput.value = cityLabel;
+                            document.getElementById('map-chat-form')?.dispatchEvent(new Event('submit', { cancelable: true }));
+                        }
+                    });
+                }
+
+                if (typeof window.setHeroWeatherFx === 'function') {
+                    window.setHeroWeatherFx(data.description);
+                }
+
                 const kpiTemp = document.getElementById('dash-kpi-temp');
                 const kpiHum = document.getElementById('dash-kpi-humidity');
                 const kpiWind = document.getElementById('dash-kpi-wind');
@@ -182,13 +239,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (kpiTemp) kpiTemp.textContent = `${data.temperature}°C`;
                 if (kpiHum) kpiHum.textContent = `${data.humidity}%`;
                 if (kpiWind) kpiWind.textContent = `${data.wind_speed} m/s`;
-                if (dashCity) dashCity.textContent = `${data.city}${data.country ? `, ${data.country}` : ''}`;
+                if (dashCity) dashCity.textContent = cityLabel;
                 if (dashCond) dashCond.textContent = `${data.description} · Live OpenWeatherMap reading`;
                 trackAnalytics('weather_search');
             } else {
+                if (statusPill) {
+                    statusPill.textContent = 'Standby';
+                    statusPill.classList.remove('is-live');
+                }
                 resultDiv.innerHTML = `<span class="weather-error">${escapeHtml(data.error || 'Unable to fetch weather.')}</span>`;
             }
         } catch (err) {
+            if (statusPill) {
+                statusPill.textContent = 'Standby';
+                statusPill.classList.remove('is-live');
+            }
             resultDiv.innerHTML = '<span class="weather-error">Server connection failed.</span>';
         }
     }
@@ -196,6 +261,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (weatherForm) {
         weatherForm.addEventListener('submit', fetchCityWeather);
     }
+
+    document.querySelectorAll('.quick-city-chip[data-city]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            if (!cityInput) return;
+            cityInput.value = chip.dataset.city;
+            fetchCityWeather();
+        });
+    });
 
     // ==========================================
     // 4. PERSISTENT MULTI-SESSION WEATHER CHAT
